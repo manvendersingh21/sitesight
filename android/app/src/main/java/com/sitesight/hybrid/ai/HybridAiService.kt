@@ -45,6 +45,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import java.util.Locale
 
@@ -56,6 +57,8 @@ enum class HybridAiErrorKind {
     MALFORMED_MODEL_RESPONSE,
     INFERENCE_FAILED,
 }
+
+data class TechHelpAnswer(val text: String, val source: String, val latencyMs: Long)
 
 class HybridAiException(
     val kind: HybridAiErrorKind,
@@ -1033,26 +1036,90 @@ class HybridAiService(
         )
     }
 
+    @OptIn(PublicPreviewAPI::class)
     suspend fun techHelp(
         photos: List<Bitmap>,
         question: String,
         jobContext: String?,
         trade: ServiceTrade,
+        online: Boolean,
         usageContractorId: String? = null,
-    ): String {
+    ): TechHelpAnswer {
+        val hasPhotos = photos.isNotEmpty()
+        if (hasPhotos && !online) {
+            throw HybridAiException(
+                kind = HybridAiErrorKind.OFFLINE_CLOUD_BLOCKED,
+                requestedMode = "ONLY_IN_CLOUD",
+                attemptedModel = cloudVisionModel(),
+                message = "Photo questions need a connection. Remove the photos to ask Gemini Nano on this phone.",
+            )
+        }
         val prompt = buildString {
             appendLine("You are a senior ${trade.displayLabel.lowercase()} technician helping a contractor on site.")
-            appendLine("Look at the photos (if any) and answer the question with short numbered steps.")
+            appendLine(if (hasPhotos) "Look at the photos and answer the question with short numbered steps." else "Answer the question with short numbered steps.")
             appendLine("Start with any safety step (power off, water off, lockout) that applies. Say what to measure or check before replacing parts. Keep it under 12 steps.")
             if (!jobContext.isNullOrBlank()) appendLine("Job context: ${SiteSightJsonParser.scrubSensitiveInfo(jobContext).take(1200)}")
             append("Question: ${SiteSightJsonParser.scrubSensitiveInfo(question).take(1500).ifBlank { "What am I looking at and what should I do next?" }}")
         }
-        val input = content {
-            photos.take(MAX_HELP_PHOTOS).forEach { image(scaledForUpload(it)) }
-            text(prompt)
+        if (hasPhotos) {
+            val input = content {
+                photos.take(MAX_HELP_PHOTOS).forEach { image(scaledForUpload(it)) }
+                text(prompt)
+            }
+            val startNs = System.nanoTime()
+            val text = withTimeoutOrNull(TECH_HELP_TIMEOUT_MS) {
+                cloudText(cloudVisionModel(), "tech_help", 900, input, prompt.length, usageContractorId)
+            } ?: throw techHelpTimeout("ONLY_IN_CLOUD", cloudVisionModel())
+            return TechHelpAnswer(text, HybridResultMeta.SOURCE_IN_CLOUD, elapsedMsSince(startNs))
         }
-        return cloudText(cloudVisionModel(), "tech_help", 900, input, prompt.length, usageContractorId)
+
+        val mode = if (online) InferenceMode.PREFER_ON_DEVICE else InferenceMode.ONLY_ON_DEVICE
+        val cloudModel = cloudFastModel()
+        val startNs = System.nanoTime()
+        return try {
+            val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = cloudModel,
+                onDeviceConfig = OnDeviceConfig(mode = mode, maxOutputTokens = 900),
+            )
+            val response = withTimeoutOrNull(TECH_HELP_TIMEOUT_MS) { model.generateContent(prompt) }
+                ?: throw techHelpTimeout(mode.modeName(), cloudModel)
+            val isOnDevice = response.inferenceSource == InferenceSource.ON_DEVICE
+            val source = if (isOnDevice) HybridResultMeta.SOURCE_ON_DEVICE else HybridResultMeta.SOURCE_IN_CLOUD
+            val text = response.text?.trim().orEmpty()
+            if (text.isEmpty()) {
+                throw HybridAiException(
+                    kind = HybridAiErrorKind.MALFORMED_MODEL_RESPONSE,
+                    requestedMode = mode.modeName(),
+                    attemptedModel = if (isOnDevice) ON_DEVICE_MODEL_LABEL else cloudModel,
+                    message = "Gemini returned an empty answer.",
+                )
+            }
+            val latencyMs = elapsedMsSince(startNs)
+            logTelemetrySafe(
+                source = source,
+                task = "tech_help_text",
+                model = if (isOnDevice) ON_DEVICE_MODEL_LABEL else cloudModel,
+                latencyMs = latencyMs,
+                mode = if (online) "prefer_on_device" else "only_on_device",
+                totalTokens = response.usageMetadata?.totalTokenCount,
+                usageContractorId = usageContractorId,
+                promptChars = prompt.length,
+                outputChars = text.length,
+            )
+            TechHelpAnswer(text, source, latencyMs)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            if (t is HybridAiException) throw t
+            throw mapToHybridAiException(t, mode, cloudModel, simulateDeadZone = !online)
+        }
     }
+
+    private fun techHelpTimeout(mode: String, model: String) = HybridAiException(
+        kind = HybridAiErrorKind.INFERENCE_FAILED,
+        requestedMode = mode,
+        attemptedModel = model,
+        message = "Tech Help timed out after ${TECH_HELP_TIMEOUT_MS / 1000}s. Try again.",
+    )
 
     suspend fun draftAgentMessage(
         instruction: String,
@@ -1179,6 +1246,7 @@ class HybridAiService(
         const val DEFAULT_CLOUD_VISION_MODEL = "gemini-3.5-flash"
         const val ON_DEVICE_MODEL_LABEL = "gemini-nano-aicore"
         const val MAX_HELP_PHOTOS = 4
+        const val TECH_HELP_TIMEOUT_MS = 45_000L
         const val MAX_HELP_IMAGE_PX = 1280
 
         fun buildQuoteTiers(quote: QuoteItem): List<QuoteTierOption> =

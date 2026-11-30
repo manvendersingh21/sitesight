@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -231,7 +232,7 @@ fun TechHelpScreen(state: SiteSightUiState, vm: SiteSightViewModel) {
             if (state.isTechBusy) {
                 CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Thinking…")
+                Text(if (state.techPhotos.isEmpty()) "Thinking… (Gemini Nano first)" else "Thinking… (Cloud Gemini)")
             } else {
                 Text("Ask AI", fontWeight = FontWeight.Bold)
             }
@@ -239,6 +240,9 @@ fun TechHelpScreen(state: SiteSightUiState, vm: SiteSightViewModel) {
         state.techAnswer?.let { answer ->
             Surface(color = SiteSightColors.VioletSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    state.techAnswerLabel?.let { label ->
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = SiteSightColors.Emerald, fontWeight = FontWeight.SemiBold)
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(
                             onClick = {
