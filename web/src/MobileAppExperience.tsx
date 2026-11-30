@@ -337,18 +337,22 @@ export function MobileAppExperience({ onSwitchToDesktopWebsite, initialRole, onE
               <>
                 <h1>{role === 'contractor' ? 'Contractor sign in' : 'Sign in'}</h1>
 
-                <button
-                  type="button"
-                  className="button primary mapp-judge-demo-cta"
-                  data-testid={`judge-demo-signin-${role}`}
-                  disabled={authBusy}
-                  onClick={() => judgeDemoLogin(role === 'contractor' ? 'contractor' : 'customer')}
-                >
-                  1-Click Judge Demo Sign-In ({role === 'contractor' ? 'Contractor' : 'Customer'})
-                </button>
-                <p className="small mapp-judge-demo-note">
-                  Signs in with Firebase Anonymous Auth. No personal Google account needed.
-                </p>
+                {role !== 'contractor' && (
+                  <>
+                    <button
+                      type="button"
+                      className="button primary mapp-judge-demo-cta"
+                      data-testid="judge-demo-signin-customer"
+                      disabled={authBusy}
+                      onClick={() => judgeDemoLogin('customer')}
+                    >
+                      1-Click Judge Demo Sign-In (Customer)
+                    </button>
+                    <p className="small mapp-judge-demo-note">
+                      Signs in with Firebase Anonymous Auth. No personal Google account needed.
+                    </p>
+                  </>
+                )}
 
                 <GoogleButton className="mapp-google-cta" disabled={authBusy} onClick={continueWithGoogle}>
                   {authBusy ? 'Connecting…' : 'Continue with Google'}

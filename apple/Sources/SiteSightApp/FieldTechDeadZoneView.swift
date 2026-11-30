@@ -29,29 +29,40 @@ struct FieldTechDeadZoneView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
+                HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Basement & Mechanical Room Copilot")
-                            .font(.headline)
-                        Text(dataStore.effectiveIsOnline ? "Online" : "Offline: using on-device AI and cached data")
-                            .font(.caption)
-                            .foregroundStyle(dataStore.effectiveIsOnline ? Color.secondary : Color.orange)
+                        Text("Field helper")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(SiteSightPalette.textPrimary)
+                        Label(
+                            dataStore.effectiveIsOnline ? "Online · on-device AI first" : "Offline · on-device AI only",
+                            systemImage: dataStore.effectiveIsOnline ? "wifi" : "wifi.slash"
+                        )
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(dataStore.effectiveIsOnline ? SiteSightPalette.textSecondary : Color.orange)
                     }
                     Spacer()
-                    Toggle("Simulate Dead Zone", isOn: $bindableStore.simulateDeadZone)
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                    Text("Dead-Zone")
-                        .font(.caption.weight(.semibold))
+                    VStack(spacing: 4) {
+                        Toggle("Dead zone", isOn: $bindableStore.simulateDeadZone)
+                            .toggleStyle(.switch)
+                            .labelsHidden()
+                            .tint(SiteSightPalette.emerald)
+                        Text("Dead zone")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(SiteSightPalette.textPrimary)
+                    }
                 }
                 .padding()
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
 
                 #if os(iOS)
                 liveCoachCard
                 #endif
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("What are you working on?")
+                        .font(.headline)
+                        .foregroundStyle(SiteSightPalette.textPrimary)
                     Picker("Trade", selection: $selectedTrade) {
                         ForEach(ServiceTrade.allCases) { trade in
                             Text(trade.displayName).tag(trade)
@@ -59,62 +70,76 @@ struct FieldTechDeadZoneView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    TextEditor(text: $techNotes)
-                        .frame(minHeight: 110)
-                        .padding(6)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(.quaternary, lineWidth: 1)
-                        )
-
-                    HStack(spacing: 12) {
-                        Button {
-                            Task { await generateAndQueueReport() }
-                        } label: {
-                            if isGenerating {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Label("Structure Field Report & Queue", systemImage: "cpu.fill")
-                            }
+                    ZStack(alignment: .topLeading) {
+                        TextEditor(text: $techNotes)
+                            .font(.body)
+                            .foregroundStyle(SiteSightPalette.textPrimary)
+                            .scrollContentBackground(.hidden)
+                            .frame(minHeight: 120)
+                            .padding(8)
+                        if techNotes.isEmpty {
+                            Text("Example: water heater pilot light keeps going out")
+                                .font(.body)
+                                .foregroundStyle(SiteSightPalette.textSecondary)
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 16)
+                                .allowsHitTesting(false)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isGenerating || techNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(SiteSightPalette.borderMuted, lineWidth: 1)
+                    )
 
+                    VStack(spacing: 10) {
                         if isStreamingSteps {
                             Button(role: .destructive) {
                                 streamTask?.cancel()
                                 streamTask = nil
                                 isStreamingSteps = false
                             } label: {
-                                Label("Stop Stream", systemImage: "stop.circle.fill")
+                                Label("Stop", systemImage: "stop.circle.fill")
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
                         } else {
                             Button {
                                 startSafetyStream()
                             } label: {
-                                Label("Stream Safety & Shutoff Steps", systemImage: "bolt.horizontal.circle.fill")
+                                Label("Get safety & repair steps", systemImage: "bolt.shield.fill")
                             }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(GradientButtonStyle())
                             .disabled(techNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
 
                         Button {
+                            Task { await generateAndQueueReport() }
+                        } label: {
+                            if isGenerating {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Label("Write field report", systemImage: "doc.text.fill")
+                            }
+                        }
+                        .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
+                        .disabled(isGenerating || techNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                        Button {
                             uiState.showLiveVoiceSheet = true
                         } label: {
-                            Label("Offline Voice Copilot", systemImage: "mic.fill")
+                            Label("Talk to voice helper", systemImage: "mic.fill")
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
                     }
 
                     if let statusBanner {
                         Text(statusBanner)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.subheadline)
+                            .foregroundStyle(SiteSightPalette.textSecondary)
                     }
                 }
                 .padding()
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
 
                 if isStreamingSteps || !streamedSafetyText.isEmpty {
                     liveSafetyStreamCard
@@ -122,38 +147,37 @@ struct FieldTechDeadZoneView: View {
 
                 if let generatedReport, let reportMeta {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Label("Structured Field Report", systemImage: generatedReport.trade.symbolName)
-                                .font(.headline)
-                            Spacer()
-                            Text("\(reportMeta.source.displayName) • \(reportMeta.latencyMs)ms")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(reportMeta.source == .onDevice ? SiteSightPalette.emerald : .blue)
-                        }
+                        Label("Field report", systemImage: generatedReport.trade.symbolName)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(SiteSightPalette.textPrimary)
+                        SourceBadge(source: reportMeta.source, latencyMs: reportMeta.latencyMs)
                         Text(generatedReport.diagnosis)
                             .font(.body)
+                            .foregroundStyle(SiteSightPalette.textPrimary)
 
                         if !generatedReport.partsNeeded.isEmpty {
-                            Text("Parts Needed: \(generatedReport.partsNeeded.joined(separator: ", "))")
-                                .font(.subheadline)
+                            Text("Parts needed: \(generatedReport.partsNeeded.joined(separator: ", "))")
+                                .font(.body)
+                                .foregroundStyle(SiteSightPalette.textPrimary)
                         }
                         if !generatedReport.safetyNotes.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Safety Lockout Notes")
-                                    .font(.caption.weight(.semibold))
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Safety first")
+                                    .font(.headline)
                                     .foregroundStyle(.orange)
                                 ForEach(generatedReport.safetyNotes, id: \.self) { note in
                                     Label(note, systemImage: "checkmark.shield.fill")
-                                        .font(.caption)
+                                        .font(.body)
+                                        .foregroundStyle(SiteSightPalette.textPrimary)
                                 }
                             }
                         }
-                        Text("Estimated Time: \(generatedReport.estimatedMinutes) min • Follow-up: \(generatedReport.followUpRequired ? "Yes" : "No")")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        Text("About \(generatedReport.estimatedMinutes) min · Follow-up: \(generatedReport.followUpRequired ? "Yes" : "No")")
+                            .font(.subheadline)
+                            .foregroundStyle(SiteSightPalette.textSecondary)
                     }
                     .padding()
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
                 }
             }
             .padding()
@@ -180,9 +204,10 @@ struct FieldTechDeadZoneView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Live coach")
                         .font(.headline)
+                        .foregroundStyle(SiteSightPalette.textPrimary)
                     Text("Point your camera at the equipment and talk. Gemini sees it and coaches you by voice.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(SiteSightPalette.textSecondary)
                 }
             }
             Button {
@@ -218,8 +243,8 @@ struct FieldTechDeadZoneView: View {
                 }
                 .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
                 Text(listenStatusText)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(SiteSightPalette.textSecondary)
             }
         }
     }
@@ -236,40 +261,39 @@ struct FieldTechDeadZoneView: View {
 
     private var liveSafetyStreamCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label("Live Repair & Safety Shutoff Stream", systemImage: "bolt.shield.fill")
-                    .font(.headline)
-                Spacer()
-                if isStreamingSteps {
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.mini)
-                        Text("Streaming (\(streamSnapshotCount) updates)")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(SiteSightPalette.violet)
-                    }
-                } else if let streamMeta {
-                    Text("\(streamMeta.source.displayName) • \(streamMeta.latencyMs)ms")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(streamMeta.source == .onDevice ? SiteSightPalette.emerald : .blue)
+            Label("Safety & repair steps", systemImage: "bolt.shield.fill")
+                .font(.title3.weight(.bold))
+                .foregroundStyle(SiteSightPalette.textPrimary)
+
+            if isStreamingSteps {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(streamActiveSource == .onDevice ? "Writing on this iPhone…" : "Writing…")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(SiteSightPalette.textSecondary)
                 }
+            } else if let streamMeta {
+                SourceBadge(source: streamMeta.source, latencyMs: streamMeta.latencyMs)
             }
 
             if let source = streamActiveSource, let modelName = streamModelName {
-                Text("\(source == .onDevice ? "On-Device" : "Cloud") Session: \(modelName)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                Text("\(source == .onDevice ? "On-device" : "Cloud") model: \(modelName)")
+                    .font(.footnote)
+                    .foregroundStyle(SiteSightPalette.textSecondary)
             }
 
             listenControls
 
-            Text(streamedSafetyText.isEmpty ? "Waiting for first token from LanguageModelSession.streamResponse(to:)..." : streamedSafetyText)
-                .font(.callout)
+            Text(streamedSafetyText.isEmpty ? "Starting…" : streamedSafetyText)
+                .font(.body)
+                .foregroundStyle(SiteSightPalette.textPrimary)
+                .lineSpacing(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(10)
-                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                .padding(12)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .padding()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
     }
 
     private func startSafetyStream() {
@@ -349,5 +373,23 @@ struct FieldTechDeadZoneView: View {
         } catch {
             statusBanner = error.localizedDescription
         }
+    }
+}
+
+private struct SourceBadge: View {
+    let source: HybridInferenceSource
+    let latencyMs: Int
+
+    var body: some View {
+        let onDevice = source == .onDevice
+        Label(
+            onDevice ? "ON-DEVICE · on this iPhone · \(latencyMs) ms" : "IN-CLOUD · Gemini · \(latencyMs) ms",
+            systemImage: onDevice ? "iphone" : "cloud.fill"
+        )
+        .font(.footnote.weight(.bold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(onDevice ? SiteSightPalette.emerald : Color.blue, in: Capsule())
     }
 }

@@ -4,7 +4,7 @@ SiteSight is an AI front desk and field assistant for plumbers, HVAC techs and e
 
 AI runs **on the device first** (Gemini Nano in Chrome and Android AICore, Apple Foundation Models on iPhone), scrubs private details locally, and escalates to Cloud Gemini through **Firebase AI Logic** only when a task needs it.
 
-- **Live app:** https://sitesight-51fe4.web.app/app. Use **1-Click Judge Demo Sign-In**, or a test contractor from [`DEV-LOGINS.md`](DEV-LOGINS.md).
+- **Live app:** https://sitesight-51fe4.web.app/app. Customers: **1-Click Judge Demo Sign-In**. Contractors: a developer login from [`DEV-LOGINS.md`](DEV-LOGINS.md) (for example `leo` / PIN `0000`).
 - **Android APK:** https://sitesight-51fe4.web.app/downloads/
 - **Demo video:** <!-- TODO: INSERT PUBLIC YOUTUBE DEMO URL -->
 
