@@ -402,12 +402,9 @@ public final class HybridAILogicEngine {
         }
 
         let instructions = """
-        You are SiteSight Safety & Repair Copilot for \(trade.displayName) field service.
-        Provide concise, numbered safety shutoff and repair verification steps:
-        1. Immediate Hazard & Lockout/Shutoff Step
-        2. Meter / Pressure / Visual Verification
-        3. Repair & Parts Action
-        4. Safe Re-energize / Leak Verification
+        You help a licensed \(trade.displayName) contractor who is stuck on a job.
+        Answer their question in plain words with short numbered steps (at most 8).
+        Start with any safety step that applies (power, gas, water shutoff). Say when something needs a permit or a specialist.
         """
 
         let start = ContinuousClock.now

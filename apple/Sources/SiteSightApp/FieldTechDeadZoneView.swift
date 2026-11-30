@@ -1,7 +1,7 @@
 import SiteSightCore
 import SwiftUI
 
-/// Dead-zone field technician workflow powered by Apple `SystemLanguageModel.default` + Firestore `PersistentCacheSettings`.
+/// Contractor Tech Help: ask a question and get steps from Apple Foundation Models on the iPhone first, Cloud Gemini when needed.
 struct FieldTechDeadZoneView: View {
     @Environment(AppUIState.self) private var uiState
     @Environment(FirestoreDataStore.self) private var dataStore
@@ -10,75 +10,54 @@ struct FieldTechDeadZoneView: View {
     @State private var voiceReader = GeminiVoiceReader()
     @State private var showLiveCoach = false
 
-    @State private var selectedTrade: ServiceTrade = .hvac
-    @State private var techNotes = "Basement mechanical room, zero bars. Measured 45/5uF dual capacitor reading open on HERM terminal. Condenser fan motor windings test normal at 18 ohms. Need 45/5 440V cap from truck stock."
-    @State private var generatedReport: StructuredFieldReport?
-    @State private var reportMeta: HybridExecutionMeta?
-    @State private var isGenerating = false
-    @State private var isStreamingSteps = false
-    @State private var streamedSafetyText = ""
-    @State private var streamActiveSource: HybridInferenceSource?
-    @State private var streamModelName: String?
-    @State private var streamSnapshotCount = 0
-    @State private var streamMeta: HybridExecutionMeta?
-    @State private var streamTask: Task<Void, Never>?
-    @State private var statusBanner: String?
+    @State private var question = ""
+    @State private var isAsking = false
+    @State private var answerText = ""
+    @State private var answerSource: HybridInferenceSource?
+    @State private var answerMeta: HybridExecutionMeta?
+    @State private var askTask: Task<Void, Never>?
+    @State private var errorText: String?
+
+    private var trade: ServiceTrade {
+        let active = ContractorEmailAssigner.normalizeContractorId(uiState.activeContractorId)
+        return dataStore.crewMembers.first {
+            ContractorEmailAssigner.normalizeContractorId($0.id) == active
+        }?.primaryTrade ?? .plumbing
+    }
 
     var body: some View {
-        @Bindable var bindableStore = dataStore
-
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Field helper")
-                            .font(.title3.weight(.bold))
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles")
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(LinearGradient(colors: SiteSightPalette.violetGradient, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Tech Help")
+                            .font(.title2.weight(.bold))
                             .foregroundStyle(SiteSightPalette.textPrimary)
-                        Label(
-                            dataStore.effectiveIsOnline ? "Online · on-device AI first" : "Offline · on-device AI only",
-                            systemImage: dataStore.effectiveIsOnline ? "wifi" : "wifi.slash"
-                        )
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(dataStore.effectiveIsOnline ? SiteSightPalette.textSecondary : Color.orange)
-                    }
-                    Spacer()
-                    VStack(spacing: 4) {
-                        Toggle("Dead zone", isOn: $bindableStore.simulateDeadZone)
-                            .toggleStyle(.switch)
-                            .labelsHidden()
-                            .tint(SiteSightPalette.emerald)
-                        Text("Dead zone")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(SiteSightPalette.textPrimary)
+                        Text(dataStore.effectiveIsOnline ? "Ask anything. On-device AI first." : "Offline · answers come from on-device AI")
+                            .font(.subheadline)
+                            .foregroundStyle(dataStore.effectiveIsOnline ? SiteSightPalette.textSecondary : Color.orange)
                     }
                 }
-                .padding()
-                .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
 
                 #if os(iOS)
                 liveCoachCard
                 #endif
 
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("What are you working on?")
-                        .font(.headline)
-                        .foregroundStyle(SiteSightPalette.textPrimary)
-                    Picker("Trade", selection: $selectedTrade) {
-                        ForEach(ServiceTrade.allCases) { trade in
-                            Text(trade.displayName).tag(trade)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-
+                VStack(alignment: .leading, spacing: 12) {
                     ZStack(alignment: .topLeading) {
-                        TextEditor(text: $techNotes)
+                        TextEditor(text: $question)
                             .font(.body)
                             .foregroundStyle(SiteSightPalette.textPrimary)
                             .scrollContentBackground(.hidden)
-                            .frame(minHeight: 120)
+                            .frame(minHeight: 110)
                             .padding(8)
-                        if techNotes.isEmpty {
-                            Text("Example: water heater pilot light keeps going out")
+                        if question.isEmpty {
+                            Text("What are you stuck on?")
                                 .font(.body)
                                 .foregroundStyle(SiteSightPalette.textSecondary)
                                 .padding(.horizontal, 13)
@@ -92,92 +71,39 @@ struct FieldTechDeadZoneView: View {
                             .stroke(SiteSightPalette.borderMuted, lineWidth: 1)
                     )
 
-                    VStack(spacing: 10) {
-                        if isStreamingSteps {
-                            Button(role: .destructive) {
-                                streamTask?.cancel()
-                                streamTask = nil
-                                isStreamingSteps = false
-                            } label: {
-                                Label("Stop", systemImage: "stop.circle.fill")
-                            }
-                            .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
-                        } else {
-                            Button {
-                                startSafetyStream()
-                            } label: {
-                                Label("Get safety & repair steps", systemImage: "bolt.shield.fill")
-                            }
-                            .buttonStyle(GradientButtonStyle())
-                            .disabled(techNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        }
-
-                        Button {
-                            Task { await generateAndQueueReport() }
+                    if isAsking {
+                        Button(role: .destructive) {
+                            askTask?.cancel()
+                            askTask = nil
+                            isAsking = false
                         } label: {
-                            if isGenerating {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Label("Write field report", systemImage: "doc.text.fill")
+                            HStack(spacing: 8) {
+                                ProgressView().tint(SiteSightPalette.emerald)
+                                Text("Thinking… tap to stop")
                             }
                         }
                         .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
-                        .disabled(isGenerating || techNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
+                    } else {
                         Button {
-                            uiState.showLiveVoiceSheet = true
+                            askAI()
                         } label: {
-                            Label("Talk to voice helper", systemImage: "mic.fill")
+                            Label("Ask AI", systemImage: "sparkles")
                         }
-                        .buttonStyle(OutlineAccentButtonStyle(color: SiteSightPalette.emerald))
+                        .buttonStyle(GradientButtonStyle(colors: SiteSightPalette.violetGradient))
+                        .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
 
-                    if let statusBanner {
-                        Text(statusBanner)
+                    if let errorText {
+                        Text(errorText)
                             .font(.subheadline)
-                            .foregroundStyle(SiteSightPalette.textSecondary)
+                            .foregroundStyle(.red)
                     }
                 }
                 .padding()
-                .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
+                .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.violet)
 
-                if isStreamingSteps || !streamedSafetyText.isEmpty {
-                    liveSafetyStreamCard
-                }
-
-                if let generatedReport, let reportMeta {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label("Field report", systemImage: generatedReport.trade.symbolName)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(SiteSightPalette.textPrimary)
-                        SourceBadge(source: reportMeta.source, latencyMs: reportMeta.latencyMs)
-                        Text(generatedReport.diagnosis)
-                            .font(.body)
-                            .foregroundStyle(SiteSightPalette.textPrimary)
-
-                        if !generatedReport.partsNeeded.isEmpty {
-                            Text("Parts needed: \(generatedReport.partsNeeded.joined(separator: ", "))")
-                                .font(.body)
-                                .foregroundStyle(SiteSightPalette.textPrimary)
-                        }
-                        if !generatedReport.safetyNotes.isEmpty {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("Safety first")
-                                    .font(.headline)
-                                    .foregroundStyle(.orange)
-                                ForEach(generatedReport.safetyNotes, id: \.self) { note in
-                                    Label(note, systemImage: "checkmark.shield.fill")
-                                        .font(.body)
-                                        .foregroundStyle(SiteSightPalette.textPrimary)
-                                }
-                            }
-                        }
-                        Text("About \(generatedReport.estimatedMinutes) min · Follow-up: \(generatedReport.followUpRequired ? "Yes" : "No")")
-                            .font(.subheadline)
-                            .foregroundStyle(SiteSightPalette.textSecondary)
-                    }
-                    .padding()
-                    .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
+                if isAsking || !answerText.isEmpty {
+                    answerCard
                 }
             }
             .padding()
@@ -185,11 +111,11 @@ struct FieldTechDeadZoneView: View {
         .navigationTitle("Tech Help")
         #if os(iOS)
         .fullScreenCover(isPresented: $showLiveCoach) {
-            LiveCoachView(trade: selectedTrade, jobContext: techNotes)
+            LiveCoachView(trade: trade, jobContext: question)
         }
         #endif
         .onDisappear {
-            streamTask?.cancel()
+            askTask?.cancel()
             voiceReader.stop()
         }
     }
@@ -230,13 +156,13 @@ struct FieldTechDeadZoneView: View {
 
     @ViewBuilder
     private var listenControls: some View {
-        if !streamedSafetyText.isEmpty && !isStreamingSteps {
+        if !answerText.isEmpty && !isAsking {
             HStack(spacing: 10) {
                 Button {
                     if voiceReader.isSpeaking {
                         voiceReader.stop()
                     } else {
-                        voiceReader.speak(streamedSafetyText, bootstrap: bootstrap, isOnline: dataStore.effectiveIsOnline)
+                        voiceReader.speak(answerText, bootstrap: bootstrap, isOnline: dataStore.effectiveIsOnline)
                     }
                 } label: {
                     Label(voiceReader.isSpeaking ? "Stop" : "Listen", systemImage: voiceReader.isSpeaking ? "stop.fill" : "speaker.wave.2.fill")
@@ -259,32 +185,19 @@ struct FieldTechDeadZoneView: View {
         }
     }
 
-    private var liveSafetyStreamCard: some View {
+    private var answerCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Safety & repair steps", systemImage: "bolt.shield.fill")
-                .font(.title3.weight(.bold))
-                .foregroundStyle(SiteSightPalette.textPrimary)
-
-            if isStreamingSteps {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(streamActiveSource == .onDevice ? "Writing on this iPhone…" : "Writing…")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(SiteSightPalette.textSecondary)
-                }
-            } else if let streamMeta {
-                SourceBadge(source: streamMeta.source, latencyMs: streamMeta.latencyMs)
-            }
-
-            if let source = streamActiveSource, let modelName = streamModelName {
-                Text("\(source == .onDevice ? "On-device" : "Cloud") model: \(modelName)")
-                    .font(.footnote)
+            if let answerMeta, !isAsking {
+                SourceBadge(source: answerMeta.source, latencyMs: answerMeta.latencyMs)
+            } else if isAsking {
+                Text(answerSource == .onDevice ? "Answering on this iPhone…" : "Answering…")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(SiteSightPalette.textSecondary)
             }
 
             listenControls
 
-            Text(streamedSafetyText.isEmpty ? "Starting…" : streamedSafetyText)
+            Text(answerText.isEmpty ? "…" : answerText)
                 .font(.body)
                 .foregroundStyle(SiteSightPalette.textPrimary)
                 .lineSpacing(3)
@@ -296,82 +209,40 @@ struct FieldTechDeadZoneView: View {
         .frostedSurface(cornerRadius: 16, accent: SiteSightPalette.emerald)
     }
 
-    private func startSafetyStream() {
-        streamTask?.cancel()
-        isStreamingSteps = true
-        streamedSafetyText = ""
-        streamSnapshotCount = 0
-        streamMeta = nil
-        statusBanner = nil
+    private func askAI() {
+        askTask?.cancel()
+        voiceReader.stop()
+        isAsking = true
+        answerText = ""
+        answerSource = nil
+        answerMeta = nil
+        errorText = nil
 
         let activeMode: HybridInferenceMode = dataStore.effectiveIsOnline ? uiState.selectedMode : .onlyOnDevice
-        let notesSnapshot = techNotes
-        let tradeSnapshot = selectedTrade
+        let questionSnapshot = question
+        let tradeSnapshot = trade
         let onlineSnapshot = dataStore.effectiveIsOnline
 
-        streamTask = Task {
-            defer { isStreamingSteps = false }
+        askTask = Task {
+            defer { isAsking = false }
             do {
                 let result = try await aiEngine.streamRepairProcedure(
-                    issueDescription: notesSnapshot,
+                    issueDescription: questionSnapshot,
                     trade: tradeSnapshot,
                     mode: activeMode,
                     isOnline: onlineSnapshot
-                ) { partialText, source, modelName in
-                    streamedSafetyText = partialText
-                    streamActiveSource = source
-                    streamModelName = modelName
-                    streamSnapshotCount += 1
+                ) { partialText, source, _ in
+                    answerText = partialText
+                    answerSource = source
                 }
-                streamedSafetyText = result.text
-                streamSnapshotCount = result.snapshotCount
-                streamMeta = result.meta
-                dataStore.logTelemetry(task: "field_safety_stream", meta: result.meta, mode: activeMode)
+                answerText = result.text
+                answerMeta = result.meta
+                dataStore.logTelemetry(task: "tech_help_text", meta: result.meta, mode: activeMode)
             } catch is CancellationError {
-                statusBanner = "Safety procedure stream stopped."
+                errorText = nil
             } catch {
-                statusBanner = error.localizedDescription
+                errorText = error.localizedDescription
             }
-        }
-    }
-
-    private func generateAndQueueReport() async {
-        isGenerating = true
-        statusBanner = nil
-        defer { isGenerating = false }
-
-        let activeMode: HybridInferenceMode = dataStore.effectiveIsOnline ? uiState.selectedMode : .onlyOnDevice
-
-        do {
-            let (report, meta) = try await aiEngine.generateFieldReport(
-                notes: techNotes,
-                trade: selectedTrade,
-                mode: activeMode,
-                isOnline: dataStore.effectiveIsOnline
-            )
-            generatedReport = report
-            reportMeta = meta
-
-            let queuedRecord = ServiceRequestRecord(
-                id: "field-\(UUID().uuidString.prefix(8))",
-                customerName: "Field Report (\(report.trade.displayName))",
-                phone: "555-0199",
-                serviceType: report.trade,
-                description: techNotes,
-                status: "field_report_queued",
-                urgency: report.followUpRequired ? .urgent : .routine,
-                createdAt: Date(),
-                triageSummary: report.diagnosis,
-                inferenceSource: meta.source,
-                hasPendingWrites: !dataStore.effectiveIsOnline
-            )
-            dataStore.submitRequest(queuedRecord)
-            dataStore.logTelemetry(task: "field_report", meta: meta, mode: activeMode)
-            statusBanner = dataStore.effectiveIsOnline
-                ? "Structured report synced to Cloud Firestore."
-                : "Saved offline in Firestore persistent cache (`hasPendingWrites = true`). Will auto-sync when signal returns."
-        } catch {
-            statusBanner = error.localizedDescription
         }
     }
 }
