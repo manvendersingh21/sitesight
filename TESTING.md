@@ -37,7 +37,21 @@ The steps below use **`leo` (Leo Gallagher, Plumbing)** so the customer and cont
 |---|---|
 | **Web** | https://sitesight-51fe4.web.app/app (desktop Chrome) |
 | **Android** | Install the APK from https://sitesight-51fe4.web.app/downloads/ |
-| **iPhone** | Download the unsigned **`.ipa`** from https://sitesight-51fe4.web.app/downloads/ (direct: https://storage.googleapis.com/sitesight-51fe4-downloads/SiteSight-Hybrid-iOS.ipa) and install it in your own developer sandbox. On-device AI needs iOS 26+ on an iPhone 15 Pro or newer. |
+| **iPhone** | Download the unsigned **`.ipa`** from https://sitesight-51fe4.web.app/downloads/ and install it with **Sideloadly** (steps below). It runs against the same live Firebase backend. |
+
+### Install the iPhone app with Sideloadly
+1. Install **Sideloadly** on a Mac or Windows laptop and connect the iPhone with a cable.
+2. Drag `SiteSight-Hybrid-iOS.ipa` into Sideloadly, enter your Apple ID and click **Start**.
+3. On the iPhone, open **Settings → General → VPN & Device Management**, tap your Apple ID and choose **Trust**.
+4. On iOS 16 or newer, turn on **Settings → Privacy & Security → Developer Mode** (the phone restarts once).
+5. Open SiteSight and sign in with the **1-Click Judge Demo** buttons.
+
+Once installed, the app uses the live Firebase project: sign-in, Firestore data (calls, chats, visits, bills, alerts) and Gemini via Firebase AI Logic. Everything you do shows up on the web and Android apps too.
+
+Notes:
+- It runs on a real iPhone, not the Xcode Simulator.
+- With a free Apple ID it lasts 7 days.
+- Use the demo buttons rather than **Continue with Google**, which may not work if Sideloadly changes the app ID.
 
 ### Turn on on-device AI
 - **Desktop Chrome:**
