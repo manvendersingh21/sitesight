@@ -37,7 +37,7 @@ The steps below use **`leo` (Leo Gallagher, Plumbing)** so the customer and cont
 |---|---|
 | **Web** | https://sitesight-51fe4.web.app/app (desktop Chrome) |
 | **Android** | Install the APK from https://sitesight-51fe4.web.app/downloads/ |
-| **iPhone** | Build and run from `apple/` in Xcode (see [`apple/README.md`](apple/README.md)). Needs iOS 26+ on an iPhone 15 Pro or newer. |
+| **iPhone** | Download the **unsigned IPA** from https://sitesight-51fe4.web.app/downloads/ (direct: https://storage.googleapis.com/sitesight-51fe4-downloads/SiteSight-Hybrid-iOS.ipa) and sideload it with your own Apple ID (Xcode, Sideloadly or AltStore), or build `apple/` in Xcode (see [`apple/README.md`](apple/README.md)). On-device AI needs iOS 26+ on an iPhone 15 Pro or newer. |
 
 ### Turn on on-device AI
 - **Desktop Chrome:**
@@ -134,4 +134,4 @@ Before anything goes to the cloud, the device removes gate codes, PINs, Wi-Fi pa
 ## 8. Known limits
 - On iPhone, a person-to-person call isn't available; **Call** goes to the AI receptionist.
 - Bills are sent and shown in chat. Real payment isn't built yet; quotes use Google Pay **TEST** mode.
-- The iPhone app isn't on the App Store or TestFlight; build it from Xcode.
+- The iPhone app isn't on the App Store or TestFlight; install the unsigned IPA by sideloading, or build it from Xcode.
