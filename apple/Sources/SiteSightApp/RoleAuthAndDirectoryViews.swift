@@ -261,6 +261,23 @@ struct GoogleLoginView: View {
             authErrorBanner
 
             Button {
+                Task { await completeJudgeDemoSignIn(role: role) }
+            } label: {
+                Label(
+                    role == .contractor ? "1-Click Judge Demo (Contractor)" : "1-Click Judge Demo (Customer)",
+                    systemImage: "sparkles"
+                )
+            }
+            .buttonStyle(GradientButtonStyle())
+            .disabled(isSigningIn)
+
+            Text(role == .contractor
+                 ? "Signs in as test plumber Leo Gallagher. No personal Google account needed."
+                 : "Signs in with Firebase Anonymous Auth as a demo homeowner. No personal Google account needed.")
+                .font(.footnote)
+                .foregroundStyle(SiteSightPalette.textSecondary)
+
+            Button {
                 Task { await completeGoogleSignIn(role: role) }
             } label: {
                 HStack {
@@ -427,6 +444,13 @@ struct GoogleLoginView: View {
         isSigningIn = true
         defer { isSigningIn = false }
         guard let resolved = await dataStore.signInWithGoogle(role: role) else { return }
+        applyResolvedBinding(resolved, role: role)
+    }
+
+    private func completeJudgeDemoSignIn(role: UserAppRole) async {
+        isSigningIn = true
+        defer { isSigningIn = false }
+        guard let resolved = await dataStore.signInJudgeDemo(role: role) else { return }
         applyResolvedBinding(resolved, role: role)
     }
 

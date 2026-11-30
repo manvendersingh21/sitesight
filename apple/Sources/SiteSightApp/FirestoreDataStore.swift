@@ -375,6 +375,32 @@ public final class FirestoreDataStore {
         return record
     }
 
+    public static let judgeDemoContractorHandle = "leo"
+    public static let judgeDemoCustomerEmail = "demo-homeowner@sitesight.app"
+    public static let judgeDemoCustomerName = "Judge Demo Homeowner"
+
+    /// One-tap reviewer sign-in: Firebase Anonymous Auth as the shared demo homeowner, or the test plumber for contractors.
+    public func signInJudgeDemo(role: UserAppRole) async -> RememberedAccountRecord? {
+        if role == .contractor {
+            return await signInDeveloper(handle: Self.judgeDemoContractorHandle, pin: DevAccounts.pin)
+        }
+        authErrorMessage = nil
+        guard bootstrap.isConfigured else {
+            authErrorMessage = "Firebase isn't configured for this build."
+            return nil
+        }
+        do {
+            let result = try await Auth.auth().signInAnonymously()
+            currentUserId = result.user.uid
+        } catch {
+            authErrorMessage = "Demo sign-in failed: \(error.localizedDescription)"
+            return nil
+        }
+        let record = RememberedAccountRecord(email: Self.judgeDemoCustomerEmail, displayName: Self.judgeDemoCustomerName)
+        finishSignIn(record, role: .customer)
+        return record
+    }
+
     /// Runs Google Sign-In, exchanges the tokens for a Firebase credential, and resolves the account for the chosen role.
     public func signInWithGoogle(role: UserAppRole) async -> RememberedAccountRecord? {
         authErrorMessage = nil

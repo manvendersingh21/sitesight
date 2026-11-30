@@ -7,8 +7,8 @@ The detailed behavior contract every client implements is [`tools/client-flow-co
 ## Users
 | Role | How they sign in | What they do |
 |---|---|---|
-| **Customer** (homeowner) | Google, or the 1-click judge demo (Firebase Anonymous) on web | Find a pro, call the pro or the AI receptionist, chat, see visits and bills |
-| **Contractor** | Google (creates their own profile) or developer PIN accounts (see [`DEV-LOGINS.md`](../DEV-LOGINS.md)); no judge-demo button for contractors | Get AI-screened requests, chat, manage the calendar, send bills, get Tech Help |
+| **Customer** (homeowner) | Google, or the 1-click judge demo (Firebase Anonymous, shared "Judge Demo Homeowner") on web, Android and iPhone | Find a pro, call the pro or the AI receptionist, chat, see visits and bills |
+| **Contractor** | Google (creates their own profile) or developer PIN accounts (see [`DEV-LOGINS.md`](../DEV-LOGINS.md)); on Android and iPhone also a 1-click judge demo that signs in as test plumber `leo` (not on web) | Get AI-screened requests, chat, manage the calendar, send bills, get Tech Help |
 | **Judge / reviewer** | Same as above | Tries hybrid AI as a contractor: sign in, open Tech Help (also the desktop workstation and Chrome extension) |
 
 ## Screens (same on web `/app`, Android and iPhone)

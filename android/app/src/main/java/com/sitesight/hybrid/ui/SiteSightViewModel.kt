@@ -739,6 +739,23 @@ class SiteSightViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun signInJudgeDemo() {
+        when (_uiState.value.selectedRole) {
+            AppUserRole.CONTRACTOR -> signInDeveloper(JUDGE_DEMO_CONTRACTOR_HANDLE, DevAccounts.PIN)
+            AppUserRole.CUSTOMER -> viewModelScope.launch {
+                _uiState.update { it.copy(isBusy = true, errorMessage = null) }
+                val session = try {
+                    repository.signInAnonymously()
+                } catch (t: Throwable) {
+                    failSignIn("Demo sign-in failed", t)
+                    return@launch
+                }
+                openWorkspace(AppUserRole.CUSTOMER, session.uid, JUDGE_DEMO_CUSTOMER_EMAIL, JUDGE_DEMO_CUSTOMER_NAME, null)
+            }
+            null -> Unit
+        }
+    }
+
     fun completeContractorOnboarding(input: ContractorOnboardingInput) {
         val pending = _uiState.value.pendingOnboarding ?: return
         ContractorProfiles.validate(input)?.let { problem ->
@@ -2780,5 +2797,8 @@ class SiteSightViewModel(application: Application) : AndroidViewModel(applicatio
         private const val BUNDLED_INVENTORY_ASSET = "sample-inventory.json"
         private const val BUNDLE_WAIT_MS = 5_000L
         private const val CALL_SUMMARY_TIMEOUT_MS = 8_000L
+        const val JUDGE_DEMO_CONTRACTOR_HANDLE = "leo"
+        const val JUDGE_DEMO_CUSTOMER_EMAIL = "demo-homeowner@sitesight.app"
+        const val JUDGE_DEMO_CUSTOMER_NAME = "Judge Demo Homeowner"
     }
 }

@@ -308,6 +308,7 @@ fun SignInScreen(
     onGoogleIdToken: (String) -> Unit,
     onGoogleError: (String) -> Unit,
     onDeveloperLogin: (handle: String, pin: String) -> Unit,
+    onJudgeDemo: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -358,6 +359,28 @@ fun SignInScreen(
                                 )
                             }
                         }
+
+                        GradientButton(
+                            onClick = onJudgeDemo,
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = if (role == AppUserRole.CONTRACTOR) "1-Click Judge Demo (Contractor)" else "1-Click Judge Demo (Customer)",
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = 6.dp),
+                            )
+                        }
+                        Text(
+                            text = if (role == AppUserRole.CONTRACTOR) {
+                                "Signs in as test plumber Leo Gallagher. No personal Google account needed."
+                            } else {
+                                "Signs in with Firebase Anonymous Auth as a demo homeowner. No personal Google account needed."
+                            },
+                            fontSize = 12.sp,
+                            color = SiteSightColors.TextSecondary,
+                        )
 
                         GradientButton(
                             onClick = {
