@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Cpu, Download, Mic, ShieldCheck, WifiOff, X } from 'lucide-react';
+import { Cpu, Download, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { describeAppCheckStatus, getAppCheckStatus, isFirebaseConfigured } from './firebase';
 import { useDesktopShellEffects, type BeforeInstallPromptEvent } from './hooks/useSiteSightEffects';
 import { isDesktopStandalone, type OnDeviceStatus } from './hybrid';
 
 export function DesktopShell({
-  onOpenLab,
   onNavigate,
 }: {
-  onOpenLab: () => void;
   onNavigate: (target: 'home' | 'contractor' | 'account' | 'app') => void;
 }) {
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
@@ -78,16 +76,6 @@ export function DesktopShell({
             )}
             <button
               type="button"
-              className="chip-button"
-              onClick={() => document.dispatchEvent(new CustomEvent('sitesight-open-voice'))}
-            >
-              <Mic size={12} /> Live Voice
-            </button>
-            <button type="button" className="chip-button primary" onClick={onOpenLab}>
-              <Cpu size={12} /> Hybrid AI Lab
-            </button>
-            <button
-              type="button"
               className="chip-button kbd-button"
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
@@ -140,24 +128,7 @@ export function DesktopShell({
               >
                 Open Customer Home Portal
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPaletteOpen(false);
-                  onOpenLab();
-                }}
-              >
-                Open Hybrid AI Lab & Cross-Platform Telemetry
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPaletteOpen(false);
-                  document.dispatchEvent(new CustomEvent('sitesight-open-voice'));
-                }}
-              >
-                Launch SiteSight Live (Google Gemini Voice)
-              </button>
+
               <button
                 type="button"
                 onClick={() => {

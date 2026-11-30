@@ -41,7 +41,7 @@ Web and Android only. `DirectCallController` (`callControllers.ts`) and `directC
 - **Live coach:** full-screen back camera with a Gemini Live session using the coach instruction. About 1 JPEG/s goes in via `sendVideoRealtime`; voice goes both ways with a transcript. Mute, camera on/off and End are available; the button is disabled offline. Files: web `useLiveCoach` (`hooks/useSiteSightEffects.ts`) + `LiveCoachOverlay`, Android `voice/LiveCoachSession.kt` + `ui/LiveCoachScreen.kt`, iPhone `LiveCoachView.swift` + `GeminiLiveAudioController.sendCameraFrame`.
 
 ## 6. Hybrid AI showcase (judges)
-- **Web Hybrid AI Lab** (`HybridLabDrawer.tsx`): Dead-Zone simulator, routing inspector (chars, sections, PII, predicted `InferenceSource`), document analysis (chunked on-device when offline), privacy scrub, on-device vs cloud race, telemetry savings.
+- **Contractor Tech Help** (all platforms, §5) is the public way to see hybrid AI. `HybridLabDrawer.tsx` (Dead-Zone simulator, routing inspector, race) still exists but is not mounted anywhere on the website.
 - **Desktop workstation** (`desktop/src/WorkstationApp.tsx`): 1-click presets run real inference. They use `PREFER_ON_DEVICE`, or `ONLY_ON_DEVICE` after *Simulate Dead-Zone*. Failures show the real error and write no telemetry.
 - **Chrome extension** (`chrome-extension/src/SidePanelApp.tsx`, `hybridClipper.ts`): clip a customer email or supplier SKU, extract with Gemini Nano, queue offline in `chrome.storage.local`, and batch-sync to Firestore.
 

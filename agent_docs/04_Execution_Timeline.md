@@ -65,14 +65,14 @@ GitHub Actions has failed within seconds on every run since 2026-11-26 because o
 - **iPhone:**
   - No direct person-to-person calls (no WebRTC); *Call <name>* reaches the AI receptionist.
   - In chat: no AI-draft mode, no call or bill buttons, no dictation.
-- **Phones:** the Hybrid AI Lab is not in the tab bar (the web Lab and the desktop workstation cover the showcase).
+- **Hybrid AI Lab** is not reachable on any platform; contractor Tech Help is the hybrid-AI showcase.
 - **Not yet tried live:**
   - Gemini TTS (`gemini-2.5-flash-preview-tts`) has a device-voice fallback.
   - Android Live coach and Listen pass build and unit tests but haven't been run on a phone.
 - **Deployment:** the Firestore rules in the repo are not deployed yet (see §3). App Check has no web site key and enforcement is off.
 - **Theme:** `desktop/` and `chrome-extension/` still use the original palette (no Christmas theme).
 - **Not built:** real payments. Bills have no in-app payment, and quotes use Google Pay `TEST` only.
-- **Dead code:** `web/src/Dashboard.tsx`, `CustomerPortal.tsx` and `conciergeMatcher.ts` are only used by tests.
+- **Dead code:** `web/src/Dashboard.tsx`, `CustomerPortal.tsx` and `conciergeMatcher.ts` are only used by tests; `HybridLabDrawer.tsx`, `VoiceAgentDock.tsx` and `RequestForm.tsx` are no longer mounted.
 - **Submission:** the demo video link is still a placeholder in `README.md` and `DEVPOST_SUBMISSION.md`.
 
 ## 6. Gotchas that cost time before

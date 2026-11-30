@@ -9,7 +9,7 @@ The detailed behavior contract every client implements is [`tools/client-flow-co
 |---|---|---|
 | **Customer** (homeowner) | Google, or the 1-click judge demo (Firebase Anonymous) on web | Find a pro, call the pro or the AI receptionist, chat, see visits and bills |
 | **Contractor** | Google (creates their own profile) or developer PIN accounts (see [`DEV-LOGINS.md`](../DEV-LOGINS.md)); no judge-demo button for contractors | Get AI-screened requests, chat, manage the calendar, send bills, get Tech Help |
-| **Judge / reviewer** | Same as above | Also sees hybrid-AI showcase surfaces (Hybrid AI Lab on web, desktop workstation presets, Chrome extension) |
+| **Judge / reviewer** | Same as above | Tries hybrid AI as a contractor: sign in, open Tech Help (also the desktop workstation and Chrome extension) |
 
 ## Screens (same on web `/app`, Android and iPhone)
 **Customer tabs: Pros · Chats · Visits**
@@ -43,8 +43,5 @@ The detailed behavior contract every client implements is [`tools/client-flow-co
 - **On-device first:** Gemini Nano (Chrome Prompt API, Android AICore) and Apple Foundation Models on iPhone. Private details (gate codes, PINs, Wi-Fi passwords, emails, cards) are scrubbed locally before anything goes to the cloud.
 - **Cloud when needed:** long or multi-section documents (> 1,200 chars or ≥ 3 sections), photo diagnosis, Gemini Live voice and vision, Gemini TTS.
 - **Offline** is always strictly on-device (`ONLY_ON_DEVICE`).
-- **Showcase surfaces for judges:**
-  - Web **Hybrid AI Lab** drawer: Dead-Zone simulator, routing inspector, privacy scrub, on-device vs cloud race.
-  - **Desktop workstation** 1-click presets (`desktop/`).
-  - **Chrome extension** clipping with Gemini Nano.
-  - Phones: Tech Help in Airplane Mode.
+- **Where judges see it:** sign in as a contractor and open **Tech Help** (web, Android, iPhone). Text questions run on-device first and fully on-device offline; each answer shows `ON_DEVICE` or `IN_CLOUD`. Also the **desktop workstation** presets (`desktop/`) and **Chrome extension** clipping.
+- **No public Lab:** the website has no Hybrid AI Lab button or open request form. Customers sign in (Google or the customer judge demo) to request service; contractors sign in to use Tech Help.
