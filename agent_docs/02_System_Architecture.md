@@ -62,7 +62,7 @@ All three phone-style clients implement the same contract and write **identical 
 | Area | Files |
 |---|---|
 | Shell and state | `SiteSightApp/SiteSightAppleApp.swift` (`AppUIState`, `AppSection` tabs), `AdaptiveRootView.swift` (tab bar; split view on iPad/Mac) |
-| Screens | `RoleAuthAndDirectoryViews.swift` (welcome, sign-in, Pros, AI call screen, contractor call view), `ClientFlowViews.swift` (Alerts, Chats, Visits), `ContractorCalendarViews.swift` (calendar + `BookingEditSheetView`), `QuotesAndInventoryView.swift` (Bills tab), `FieldTechDeadZoneView.swift` (Tech Help) + `LiveCoachView.swift` |
+| Screens | `RoleAuthAndDirectoryViews.swift` (welcome, sign-in, Pros, AI call screen, contractor call view), `ClientFlowViews.swift` (Alerts, Chats, Visits), `ContractorCalendarViews.swift` (calendar + `BookingEditSheetView`), `BillsView.swift` (Bills tab: pick customer, add lines, send), `FieldTechDeadZoneView.swift` (Tech Help) + `LiveCoachView.swift` |
 | Theme | `AndroidStyleKit.swift` (palette, aurora, snow, `SantaSleighView`, buttons), `HouseArtView.swift` |
 | AI and voice | `HybridAILogicEngine.swift` (Foundation Models on-device, Firebase AI Logic cloud), `GeminiLiveAudioController.swift` (Live sessions: receptionist, coach, dispatcher; mic/speaker), `GeminiVoiceReader.swift` (TTS) |
 | Data | `FirestoreDataStore.swift` (calls, bookings, contractors, sign-in, call wrap-up), `ClientFlowAppleStore.swift` (messages, inbox, visits), `FirebaseBootstrap.swift` |

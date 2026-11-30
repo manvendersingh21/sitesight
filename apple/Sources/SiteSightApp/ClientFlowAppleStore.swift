@@ -202,7 +202,8 @@ public final class ClientFlowAppleStore {
         customerEmail: String,
         senderRole: String,
         senderName: String,
-        body: String
+        body: String,
+        quoteId: String? = nil
     ) {
         let text = String(body.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000))
         guard !text.isEmpty else { return }
@@ -243,7 +244,7 @@ public final class ClientFlowAppleStore {
             "sender_role": senderRole,
             "sender_name": senderName,
             "body": text,
-            "quote_id": NSNull(),
+            "quote_id": quoteId ?? NSNull(),
             "call_id": NSNull(),
             "booking_id": NSNull(),
             "on_behalf_of": NSNull(),
@@ -253,6 +254,74 @@ public final class ClientFlowAppleStore {
             guard let error else { return }
             Task { @MainActor in self?.lastError = "Couldn't send: \(error.localizedDescription)" }
         }
+    }
+
+    /// Sends a bill exactly like Android: `quotes/{bill_id}`, a chat line with `quote_id`, and a customer inbox alert.
+    public func sendBill(thread: ClientChatThread, lines: [(label: String, qty: Double, unitCents: Int)], notes: String) -> Int {
+        let items = lines.filter { !$0.label.trimmingCharacters(in: .whitespaces).isEmpty && $0.qty > 0 }
+        guard !items.isEmpty else { return 0 }
+        let total = Int(items.reduce(0.0) { $0 + $1.qty * Double($1.unitCents) }.rounded())
+        let now = Date()
+        let stamp = Int(now.timeIntervalSince1970 * 1000)
+        let billId = "bill_\(stamp)_\(UUID().uuidString.prefix(6).lowercased())"
+        let nowIso = ISO8601DateFormatter().string(from: now)
+        let normalized = ContractorEmailAssigner.normalizeContractorId(thread.contractorId)
+        let cleanEmail = thread.customerEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let dollars = String(format: "$%.2f", Double(total) / 100)
+        let countText = "\(items.count) item\(items.count == 1 ? "" : "s")"
+        if bootstrap.isConfigured {
+            let db = Firestore.firestore()
+            db.collection("quotes").document(billId).setData([
+                "id": billId,
+                "kind": "bill",
+                "contractor_id": normalized,
+                "contractor_name": thread.contractorName,
+                "business_name": thread.businessName,
+                "customer_email": cleanEmail,
+                "customer_name": thread.customerName,
+                "thread_id": thread.threadId,
+                "call_id": NSNull(),
+                "booking_id": NSNull(),
+                "line_items": items.map { ["label": $0.label, "qty": $0.qty, "unit_cents": $0.unitCents, "kind": "other"] as [String: Any] },
+                "notes": notes,
+                "total_cents": total,
+                "status": "sent",
+                "created_at": nowIso,
+                "sent_at": nowIso,
+            ]) { [weak self] error in
+                guard let error else { return }
+                Task { @MainActor in self?.lastError = "Couldn't send the bill: \(error.localizedDescription)" }
+            }
+            let first = thread.contractorName.split(separator: " ").first.map(String.init) ?? thread.contractorName
+            db.collection("inbox").document("inbox_bill_\(billId)").setData([
+                "id": "inbox_bill_\(billId)",
+                "recipient_role": "customer",
+                "contractor_id": normalized,
+                "customer_email": cleanEmail,
+                "kind": "bill",
+                "title": "Bill from \(first)",
+                "body": "\(dollars) total",
+                "call_id": NSNull(),
+                "booking_id": NSNull(),
+                "thread_id": thread.threadId,
+                "read": false,
+                "created_at": nowIso,
+            ])
+        }
+        sendMessage(
+            threadId: thread.threadId,
+            contractorId: thread.contractorId,
+            contractorName: thread.contractorName,
+            businessName: thread.businessName,
+            trade: thread.trade,
+            customerName: thread.customerName,
+            customerEmail: thread.customerEmail,
+            senderRole: "contractor",
+            senderName: thread.contractorName,
+            body: "Bill sent: \(dollars) · \(countText)",
+            quoteId: billId
+        )
+        return total
     }
 
     public func markAlertRead(_ item: ClientInboxItem) {
