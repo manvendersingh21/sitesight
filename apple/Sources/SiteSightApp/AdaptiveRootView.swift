@@ -163,7 +163,7 @@ struct AdaptiveRootView: View {
         case .fieldTechDeadZone:
             FieldTechDeadZoneView()
         case .quotesAndInventory:
-            QuotesAndInventoryView()
+            BillsView()
         case .hybridLab:
             HybridLabView()
         }
