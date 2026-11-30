@@ -148,6 +148,13 @@ class FirestoreRepository {
         return sessionOf(result.user)
     }
 
+    suspend fun signInAnonymously(): AuthSession {
+        val result = withFirebaseTimeout(AUTH_TIMEOUT_MS, "Demo sign-in") {
+            auth.signInAnonymously().await()
+        }
+        return sessionOf(result.user)
+    }
+
     fun signOut() {
         runCatching { auth.signOut() }
     }

@@ -152,6 +152,7 @@ fun SiteSightRoot(vm: SiteSightViewModel) {
             onGoogleIdToken = vm::signInWithGoogleIdToken,
             onGoogleError = vm::showError,
             onDeveloperLogin = vm::signInDeveloper,
+            onJudgeDemo = vm::signInJudgeDemo,
         )
         return
     }
