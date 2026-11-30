@@ -4,7 +4,7 @@ SiteSight is an AI front desk and field assistant for plumbers, HVAC techs and e
 
 AI runs **on the device first** (Gemini Nano in Chrome and Android AICore, Apple Foundation Models on iPhone), scrubs private details locally, and escalates to Cloud Gemini through **Firebase AI Logic** only when a task needs it.
 
-- **Live app:** https://sitesight-51fe4.web.app/app. Customers: **1-Click Judge Demo Sign-In**. Contractors: a developer login from [`DEV-LOGINS.md`](DEV-LOGINS.md) (for example `leo` / PIN `0000`).
+- **Live app:** https://sitesight-51fe4.web.app/app. **How to test:** [`TESTING.md`](TESTING.md).
 - **Android APK:** https://sitesight-51fe4.web.app/downloads/
 - **Demo video:** <!-- TODO: INSERT PUBLIC YOUTUBE DEMO URL -->
 
@@ -69,6 +69,7 @@ Without the flags everything still works through Cloud Gemini, and the label say
 | [`agent_docs/03_Agent_Workflows.md`](agent_docs/03_Agent_Workflows.md) | End-to-end flows with file pointers |
 | [`agent_docs/04_Execution_Timeline.md`](agent_docs/04_Execution_Timeline.md) | Build, test, deploy, status, known gaps |
 | [`tools/client-flow-contract.json`](tools/client-flow-contract.json) | Product behavior spec all clients implement |
+| [`TESTING.md`](TESTING.md) | Step-by-step test guide: customer, contractor, Tech Help hybrid AI |
 | [`DEVPOST_SUBMISSION.md`](DEVPOST_SUBMISSION.md) | Hackathon submission copy |
 
 ## License

@@ -7,7 +7,7 @@
 4. [`agent_docs/03_Agent_Workflows.md`](agent_docs/03_Agent_Workflows.md): end-to-end flows (AI receptionist call, chat, calendar, Tech Help, Live coach) with file pointers on every platform.
 5. [`agent_docs/04_Execution_Timeline.md`](agent_docs/04_Execution_Timeline.md): build, test, deploy, environment setup, current status and known gaps.
 
-Product behavior is specified in [`tools/client-flow-contract.json`](tools/client-flow-contract.json). Test logins are in [`DEV-LOGINS.md`](DEV-LOGINS.md).
+Product behavior is specified in [`tools/client-flow-contract.json`](tools/client-flow-contract.json). Test logins are in [`DEV-LOGINS.md`](DEV-LOGINS.md); the end-to-end manual test guide is [`TESTING.md`](TESTING.md).
 
 ## Project requirements
 - Deliverables: a responsive Website & Installable Desktop Chrome PWA (`web/`), a standalone Desktop Dispatch Workstation (`desktop/`), a Chrome Manifest V3 Side-Panel Extension (`chrome-extension/`), a Native Android app (`android/`), and a Native Universal Apple iOS/iPadOS/macOS app (`apple/`).
