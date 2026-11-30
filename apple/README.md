@@ -5,6 +5,9 @@ Swift 6 + SwiftUI.
 - **Cloud:** `FirebaseAILogic` (Gemini, Gemini Live, Gemini TTS).
 - **Firebase:** Firestore with offline persistence, Auth (Google Sign-In, developer PIN accounts), App Check (App Attest, debug provider in Debug builds), Remote Config, Storage.
 
+## Download
+An unsigned `.ipa` of the current build is at https://storage.googleapis.com/sitesight-51fe4-downloads/SiteSight-Hybrid-iOS.ipa for developer install. How to rebuild and upload it: [`../agent_docs/04_Execution_Timeline.md`](../agent_docs/04_Execution_Timeline.md) §3.
+
 ## Build and run on an iPhone
 Requires full Xcode (the Command Line Tools alone can't expand SwiftUI macros) and `xcodegen`.
 ```sh
