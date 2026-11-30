@@ -56,7 +56,7 @@ Platform-specific build, install and deploy steps are in [`agent_docs/04_Executi
 1. Enable `chrome://flags/#optimization-guide-on-device-model` (BypassPerfRequirement).
 2. Enable `#prompt-api-for-gemini-nano`.
 3. On Canary, also enable **"Gemma 4 for Built-in AI"**.
-4. Relaunch, then use **Hybrid AI Lab → Warm up**.
+4. Relaunch, sign in as a contractor, open **Tech Help** and ask a text question. The answer is labeled `ON_DEVICE`.
 
 Without the flags everything still works through Cloud Gemini, and the label says `IN_CLOUD`.
 

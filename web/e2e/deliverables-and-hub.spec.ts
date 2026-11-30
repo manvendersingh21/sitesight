@@ -54,7 +54,7 @@ function startStaticDistServer(distDir: string, defaultFile = 'index.html'): Pro
 }
 
 test.describe('Multi-Deliverable Web, Workstation, Extension & Hub Verification', () => {
-  test('verifies desktop website, Hybrid AI Lab drawer, /contractor login, and /downloads SF hub', async ({
+  test('verifies desktop website (no Hybrid AI Lab), /contractor login, and /downloads SF hub', async ({
     page,
   }) => {
     const pageErrors: string[] = [];
@@ -62,14 +62,9 @@ test.describe('Multi-Deliverable Web, Workstation, Extension & Hub Verification'
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('button', { name: 'Hybrid AI Lab', exact: true })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Hybrid AI Lab', exact: true }).click();
-    await expect(page.getByRole('button', { name: /Sub-Basement Dead-Zone/i })).toBeVisible();
-    await page.getByRole('button', { name: /Frosted Heat Pump TXV Nameplate/i }).click();
-    await expect(
-      page.getByAltText(/Synthetic equipment nameplate and thermal fault preview: Frosted Heat Pump TXV/i),
-    ).toBeVisible();
+    await expect(page.getByRole('button', { name: /Hybrid AI Lab/i })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /I am a contractor/i })).toHaveAttribute('href', '/contractor');
+    await expect(page.getByTestId('request-signin-cta')).toHaveAttribute('href', '/account');
 
     await page.goto('/contractor', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('form', { name: 'Developer login' })).toBeVisible();

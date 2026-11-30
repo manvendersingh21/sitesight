@@ -13,16 +13,12 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { RequestForm } from './RequestForm';
 import { ContactLinks } from './ContactLinks';
-import type { ServiceType } from './api';
 import { PaymentPage } from './PaymentPage';
 import { DesktopShell } from './DesktopShell';
-import { HybridLabDrawer } from './HybridLabDrawer';
 import { AuroraBackdrop } from './AuroraBackdrop';
 import { HouseArt } from './HouseArt';
 import { MobileAppExperience } from './MobileAppExperience';
-import { VoiceAgentDock } from './VoiceAgentDock';
 import { useAppShellEffects, useIsMobileAppShell } from './hooks/useSiteSightEffects';
 
 export function Brand() {
@@ -158,8 +154,6 @@ export function App() {
   );
   const [appRoute, setAppRoute] = useState(window.location.pathname.replace(/\/$/, '') === '/app');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [labOpen, setLabOpen] = useState(false);
-  const [service, setService] = useState<ServiceType>('hvac');
   const { isMobileShell, setMobileShellOverride } = useIsMobileAppShell();
 
   useAppShellEffects({
@@ -182,9 +176,8 @@ export function App() {
   if (paymentPath) {
     return (
       <>
-        <DesktopShell onOpenLab={() => setLabOpen(true)} onNavigate={navigateTo} />
+        <DesktopShell onNavigate={navigateTo} />
         <PaymentPage quoteId={decodeURIComponent(paymentPath[1])} />
-        <HybridLabDrawer open={labOpen} onClose={() => setLabOpen(false)} />
       </>
     );
   }
@@ -207,7 +200,7 @@ export function App() {
 
   return (
     <>
-      <DesktopShell onOpenLab={() => setLabOpen(true)} onNavigate={navigateTo} />
+      <DesktopShell onNavigate={navigateTo} />
       <AuroraBackdrop intensity="full" icons={false} />
       <a className="skip-link" href="#main">
         Skip to content
@@ -237,7 +230,7 @@ export function App() {
               For contractors <MoveUpRight size={14} />
             </a>
             <span className="nav-actions">
-              <a className="button primary small-button" href="#request">
+              <a className="button primary small-button" href="/account">
                 Request service <ArrowRight size={16} />
               </a>
               <a className="button secondary small-button" href="/account">
@@ -263,12 +256,12 @@ export function App() {
               and Cloud Firestore offline sync across Desktop, Android & Apple.
             </p>
             <div className="button-row">
-              <a className="button primary hero-cta" href="#request">
-                Let’s take care of it <ArrowRight size={19} />
+              <a className="button primary hero-cta" href="/account">
+                I need a contractor <ArrowRight size={19} />
               </a>
-              <button type="button" className="button secondary hero-cta" onClick={() => setLabOpen(true)}>
-                Open Hybrid AI Lab
-              </button>
+              <a className="button secondary hero-cta" href="/contractor">
+                I am a contractor
+              </a>
             </div>
             <p className="hero-note">
               <Check size={15} /> Works offline on-device; escalates to Cloud Gemini when needed.
@@ -317,7 +310,7 @@ export function App() {
                 <h3>{title}</h3>
                 <p>{description}</p>
                 <span className="service-tags">{tags}</span>
-                <a href="#request" className="service-link" onClick={() => setService(id)}>
+                <a href="/account" className="service-link">
                   Request {id === 'hvac' ? 'HVAC' : id} service <ArrowRight size={18} />
                 </a>
               </article>
@@ -334,7 +327,7 @@ export function App() {
                 <br />
                 Deep in the cloud.
               </h2>
-              <a className="text-link" href="#request">
+              <a className="text-link" href="/account">
                 Your next step starts here <ArrowDown size={17} />
               </a>
             </div>
@@ -398,7 +391,14 @@ export function App() {
             <ContactLinks />
           </div>
           <div className="form-card">
-            <RequestForm service={service} onServiceChange={setService} />
+            <h3>Request a pro</h3>
+            <p>Sign in as a customer to find a pro, call their AI receptionist, chat, and book a visit.</p>
+            <a className="button primary hero-cta" href="/account" data-testid="request-signin-cta">
+              Sign in to request service <ArrowRight size={19} />
+            </a>
+            <p className="small">
+              Contractors: <a href="/contractor">sign in here</a> and open Tech Help for on-device AI.
+            </p>
           </div>
         </section>
 
@@ -448,8 +448,6 @@ export function App() {
           <span>Desktop Chrome PWA · Chrome Extension · Android · Apple iOS & macOS</span>
         </div>
       </footer>
-      <HybridLabDrawer open={labOpen} onClose={() => setLabOpen(false)} />
-      <VoiceAgentDock />
     </>
   );
 }

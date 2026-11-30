@@ -27,15 +27,13 @@ test.describe('Judge flows: /app on desktop, 1-click demo sign-in, and the Dead-
     expect(pageErrors).toEqual([]);
   });
 
-  test('Hybrid AI Lab Dead-Zone simulator routes strictly on-device', async ({ page }) => {
+  test('hybrid AI is reached through contractor sign-in and Tech Help, not a website Lab button', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Hybrid AI Lab', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Hybrid AI Lab/i })).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Simulate Dead-Zone' }).click();
-    await expect(page.getByTestId('inspector-connectivity')).toContainText('DeadZone (offline)');
-    await expect(page.getByRole('button', { name: 'Dead-Zone Simulated' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('inspector-predicted-source')).not.toHaveText('IN_CLOUD');
-    await expect(page.getByTestId('lab-app-check-status')).toContainText(/App Check:/);
+    await page.goto('/contractor', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { name: 'Contractor sign in' })).toBeVisible();
+    await expect(page.getByRole('form', { name: 'Developer login' })).toBeVisible();
   });
 });

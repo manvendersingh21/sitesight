@@ -4,7 +4,7 @@
 ```
  Customer / Contractor app (web /app · Android · iPhone)          Showcase surfaces
  ───────────────────────────────────────────────────────          ─────────────────
-  UI (React | Compose | SwiftUI)                                   web Hybrid AI Lab
+  UI (React | Compose | SwiftUI)                                   contractor Tech Help
      │                                                             desktop/ workstation
   Data layer ── Cloud Firestore (persistentLocalCache / PersistentCacheSettings)
      │                                                             chrome-extension/
@@ -45,8 +45,8 @@ All three phone-style clients implement the same contract and write **identical 
 | AI | `hybrid.ts` (hybrid models, router, PII scrub, triage, Tech Help, chunking), `geminiLiveVoice.ts` (`ReceptionistLiveSession`, `SiteSightLiveVoiceController`, Live tools, coach instruction), `geminiVoiceReader.ts` (Gemini TTS) |
 | Data | `firestoreStore.ts` (all Firestore reads/writes), `api.ts` (typed facade for views), `firebase.ts` (app, auth, App Check, Remote Config), `clientFlow.ts` (contract helpers), `devAccounts.ts` |
 | Side effects | `hooks/useSiteSightEffects.ts` (every `useEffect` lives here, including `useLiveCoach`) |
-| Showcase / other | `HybridLabDrawer.tsx`, `VoiceAgentDock.tsx`, `RequestForm.tsx`, `PaymentPage.tsx`, `AuroraBackdrop.tsx` + `HouseArt.tsx` (theme, snow, Santa) |
-| Not wired into the UI (tests only) | `Dashboard.tsx`, `CustomerPortal.tsx`, `conciergeMatcher.ts` |
+| Other | `PaymentPage.tsx`, `AuroraBackdrop.tsx` + `HouseArt.tsx` (theme, snow, Santa) |
+| Not mounted on the website | `HybridLabDrawer.tsx`, `VoiceAgentDock.tsx`, `RequestForm.tsx` (removed from the landing page: hybrid AI is reached through contractor Tech Help, requests need customer sign-in); `Dashboard.tsx`, `CustomerPortal.tsx`, `conciergeMatcher.ts` (tests only) |
 
 ### Android (`android/app/src/main/java/com/sitesight/hybrid/`)
 | Area | Files |

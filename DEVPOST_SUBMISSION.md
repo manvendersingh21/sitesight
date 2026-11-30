@@ -19,7 +19,7 @@ Bonus, not separate tracks: `desktop/` is the dispatcher workstation as a Chrome
 1. `chrome://flags/#optimization-guide-on-device-model` → **Enabled BypassPerfRequirement**
 2. `chrome://flags/#prompt-api-for-gemini-nano` → **Enabled**
 3. Chrome Canary: `chrome://flags` → search **"Gemma 4 for Built-in AI"** → **Enabled**
-4. Relaunch, open **Hybrid AI Lab**, click **Warm up Gemini Nano 4**. Without the flags every feature still works through Cloud Gemini, and the badge honestly shows `IN_CLOUD`.
+4. Relaunch, sign in as a contractor (developer login, PIN `0000`), open **Tech Help** and ask a text question; the answer is labeled `ON_DEVICE · Gemini Nano`. Without the flags every feature still works through Cloud Gemini, and the badge honestly shows `IN_CLOUD`.
 
 ---
 
