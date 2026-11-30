@@ -1,0 +1,19 @@
+{
+  "name": "SiteSight — Hybrid AI Home & Field Dispatch",
+  "short_name": "SiteSight",
+  "description": "On-device Gemini Nano 4 + Cloud Gemini hybrid AI service triage, field tech dead-zone notes, and Gemini Live voice dispatch backed by Cloud Firestore.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#f8f6f6",
+  "theme_color": "#7d1c22",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

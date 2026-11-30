@@ -1,0 +1,65 @@
+name: Deploy Website & PWA to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firebase-hosting:
+    name: Build web/ & Deploy to Firebase Hosting (sitesight-51fe4)
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 }}
+      VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+      VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+      VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_APPCHECK_SITE_KEY: ${{ vars.VITE_FIREBASE_APPCHECK_SITE_KEY }}
+      VITE_FIREBASE_USE_EMULATORS: 'false'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies and build web/dist
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+
+      - name: Refuse to deploy a build without the sitesight-51fe4 Firebase config
+        if: env.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 != ''
+        working-directory: web
+        run: |
+          test "$VITE_FIREBASE_PROJECT_ID" = "sitesight-51fe4"
+          grep -lq "sitesight-51fe4" dist/assets/*.js
+          if [ -z "$VITE_FIREBASE_APPCHECK_SITE_KEY" ]; then
+            echo "::warning title=App Check not configured::Set the VITE_FIREBASE_APPCHECK_SITE_KEY repository variable (reCAPTCHA v3 site key registered in Firebase App Check) so the live site reports App Check: active."
+          fi
+
+      - name: Deploy web/dist to Firebase Hosting (sitesight-51fe4)
+        if: env.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 != ''
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 }}
+          channelId: live
+          projectId: sitesight-51fe4
+
+      - name: Fallback notice when Firebase service account secret is unset
+        if: env.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 == ''
+        run: |
+          echo "::notice title=Firebase Hosting Deploy Skipped::FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 secret is not configured; web/dist built cleanly and live deployment was skipped."

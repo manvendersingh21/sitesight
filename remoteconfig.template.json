@@ -1,0 +1,39 @@
+{
+  "parameters": {
+    "hybrid_default_mode": {
+      "defaultValue": { "value": "prefer_on_device" },
+      "valueType": "STRING",
+      "description": "Default Firebase AI Logic InferenceMode across Web, Chrome Extension, Android, and Apple apps."
+    },
+    "cloud_fast_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "valueType": "STRING",
+      "description": "Fast cloud Gemini fallback model for text classification and triage."
+    },
+    "cloud_vision_model": {
+      "defaultValue": { "value": "gemini-3.5-flash" },
+      "valueType": "STRING",
+      "description": "Multimodal cloud Gemini model for equipment photo diagnosis and Good/Better/Best quote assembly."
+    },
+    "live_voice_model": {
+      "defaultValue": { "value": "gemini-2.5-flash-native-audio-preview-12-2025" },
+      "valueType": "STRING",
+      "description": "Google Gemini Live native-audio model used by SiteSight Live voice dispatch."
+    },
+    "live_voice_name": {
+      "defaultValue": { "value": "Aoede" },
+      "valueType": "STRING",
+      "description": "Prebuilt Google voice persona for Gemini Live audio conversations."
+    },
+    "privacy_scrub_on_device": {
+      "defaultValue": { "value": "true" },
+      "valueType": "BOOLEAN",
+      "description": "Automatically redact gate codes, alarm PINs, and PII on-device before cloud escalation."
+    },
+    "complex_prompt_char_threshold": {
+      "defaultValue": { "value": "1200" },
+      "valueType": "NUMBER",
+      "description": "Character threshold beyond which long multi-document prompts escalate to cloud Gemini."
+    }
+  }
+}

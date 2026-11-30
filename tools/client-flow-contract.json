@@ -1,0 +1,538 @@
+{
+  "version": 6,
+  "principles": [
+    "The AI receptionist answers every AI call on behalf of the contractor; the contractor never accepts or declines AI calls",
+    "Phone numbers are never collected as required and never shown to the other party; people reach each other only in-app (chat and in-app voice calls)",
+    "White background, bright accent colors, light motion; no dark theme",
+    "MVP first: few buttons, short text"
+  ],
+  "notifications": {
+    "transport": "local_only",
+    "inbox_collection": "inbox",
+    "inbox_fields": {
+      "id": "string",
+      "recipient_role": "'contractor'|'customer'",
+      "contractor_id": "string",
+      "customer_email": "string",
+      "kind": "'new_request'|'rescheduled'|'message'|'missed_call'|'bill'",
+      "title": "short string",
+      "body": "short string",
+      "call_id": "string or null",
+      "booking_id": "string or null",
+      "thread_id": "string",
+      "read": "boolean",
+      "created_at": "ISO string"
+    },
+    "android": "Firestore listener in the signed-in session posts NotificationCompat notifications (channel sitesight_requests high importance, channel sitesight_messages default, channel sitesight_calls ringtone for incoming direct calls) for new unread inbox items addressed to the user",
+    "web": "Notification API while the app is open (permission asked from a tap) plus an in-app Alerts list with unread badge"
+  },
+  "call": {
+    "collection": "calls",
+    "modes": {
+      "ai": "Customer talks to the AI receptionist acting for the contractor. Ringback for about two rings, then the AI answers. On end the system creates the request.",
+      "direct": "In-app person-to-person audio call (WebRTC) between customer and contractor, started from the pro card or from chat by either side. If the callee does not answer within 25 s or is offline, the caller is offered the AI receptionist (customer) or a missed-call inbox item is written."
+    },
+    "statuses": [
+      "ringing",
+      "ai_triaging",
+      "connected",
+      "ended",
+      "missed"
+    ],
+    "fields": {
+      "mode": "'ai'|'direct'",
+      "caller_role": "'customer'|'contractor'",
+      "transcript": "array of {role: 'customer'|'ai'|'contractor', text: string, at: ISO string}, at most 60 entries; AI calls only",
+      "caller_location": "map {lat: number, lng: number, accuracy_m: number, label: string, maps_url: 'https://maps.google.com/?q=<lat>,<lng>'} or absent",
+      "ai_summary": "short summary of the issue",
+      "urgency": "'routine'|'urgent'|'emergency'",
+      "ended_at": "ISO string",
+      "thread_id": "chat thread id",
+      "booking_id": "booking created from this call or null"
+    },
+    "removed_fields": [
+      "caller_phone shown to anyone",
+      "contractor_response accept/decline"
+    ],
+    "triage_prompt_must_include": "the called contractor's trade",
+    "rtc": {
+      "stun": [
+        "stun:stun.l.google.com:19302",
+        "stun:stun1.l.google.com:19302"
+      ],
+      "offer_field": "rtc_offer {type: 'offer', sdp: string}",
+      "answer_field": "rtc_answer {type: 'answer', sdp: string}",
+      "candidates_subcollection": "calls/{callId}/ice/{candidateId} {from: 'caller'|'callee', candidate: string, sdpMid: string|null, sdpMLineIndex: number|null, created_at}",
+      "audio_only": true
+    }
+  },
+  "request_after_ai_call": {
+    "steps": [
+      "Write calls/{id} status ended with ai_summary, urgency, transcript, caller_location",
+      "Create bookings/{booking_id} at the contractor's next free slot (ASAP) with status requested, linked call_id and thread_id",
+      "Write inbox item kind new_request for the contractor: title 'New request: <customer first name>', body '<summary> \u00b7 be there ASAP'",
+      "Post one ai_assistant chat message with a short summary for both sides (issue, urgency, location link, proposed time)",
+      "Customer lands on the chat thread"
+    ],
+    "post_call_summary": {
+      "rule": "The post-call chat message carries ONE short AI summary sentence (max 160 chars), never the caller's words or transcript.",
+      "how": "At hang-up, one Firebase AI Logic hybrid call (PREFER_ON_DEVICE, telemetry task ai_call_summary) summarizes all caller turns, ignoring 'My location:' lines, with an 8 second timeout.",
+      "fallback_order": [
+        "whole-call AI summary",
+        "latest in-call triage summary",
+        "'<Trade> request. Details are in the call transcript.'"
+      ],
+      "message_lines": [
+        "urgency",
+        "summary",
+        "location (label + maps link) if shared",
+        "proposed visit time"
+      ],
+      "full_transcript": "Kept only on calls/{id}.transcript and shown in the contractor's request detail."
+    }
+  },
+  "booking": {
+    "collection": "bookings",
+    "statuses": [
+      "requested",
+      "confirmed",
+      "rescheduled",
+      "done",
+      "cancelled"
+    ],
+    "shared": "Customer sees bookings where customer_email matches; contractor sees bookings where contractor_id matches. Any time change by the contractor updates starts_at/ends_at, sets status rescheduled, writes a customer inbox item kind rescheduled and posts an ai_assistant chat line with the new time.",
+    "contractor_actions": [
+      "Confirm",
+      "Change time",
+      "Done"
+    ]
+  },
+  "chat": {
+    "collection": "messages",
+    "thread_id_rule": "'thread_' + contractorId.trim().replaceAll('-', '_') + '_' + customerEmail.trim().toLowerCase().replace(/[^a-z0-9@._+-]/g, '_')",
+    "thread_id_examples": [
+      {
+        "contractorId": "crew_devon",
+        "customerEmail": "Pat.Lee@Example.com",
+        "thread_id": "thread_crew_devon_pat.lee@example.com"
+      },
+      {
+        "contractorId": "crew-elena",
+        "customerEmail": "maya@sitesight.app",
+        "thread_id": "thread_crew_elena_maya@sitesight.app"
+      }
+    ],
+    "message_fields": [
+      "id",
+      "thread_id",
+      "contractor_id",
+      "contractor_name",
+      "business_name",
+      "trade",
+      "customer_name",
+      "customer_email",
+      "sender_role",
+      "sender_name",
+      "body",
+      "quote_id",
+      "call_id",
+      "booking_id",
+      "on_behalf_of",
+      "created_at"
+    ],
+    "sender_roles": [
+      "customer",
+      "contractor",
+      "ai_assistant"
+    ],
+    "customer_phone": "always empty string; never displayed",
+    "thread_header_actions": [
+      "Call (in-app direct call)"
+    ],
+    "contractor_ai_agent": "In a thread the contractor can type or speak an instruction to his AI agent (for example 'tell him I'll bring the breaker and be there at 3'). Gemini through Firebase AI Logic turns it into a short customer-facing message, shows it as a preview, and on Send posts it with sender_role ai_assistant and on_behalf_of set to the contractor name."
+  },
+  "bill": {
+    "collection": "quotes",
+    "payments": "not accepted yet; bills are sent only (no pay button, no Google Pay)",
+    "fields": {
+      "id": "string",
+      "kind": "'bill'",
+      "contractor_id": "string",
+      "contractor_name": "string",
+      "business_name": "string",
+      "customer_email": "string",
+      "customer_name": "string",
+      "thread_id": "string",
+      "call_id": "string or null",
+      "booking_id": "string or null",
+      "line_items": "array of {label: string, qty: number, unit_cents: integer, kind: 'labor'|'part'|'other', sku: string or null}",
+      "notes": "string",
+      "total_cents": "sum of qty * unit_cents",
+      "status": "'draft'|'sent'",
+      "created_at": "ISO string",
+      "sent_at": "ISO string or null"
+    },
+    "entry_points": [
+      "Bills tab: '+ New bill' picks any of his clients",
+      "Chat thread header: 'Bill' button prefilled for that client and job"
+    ],
+    "editor": [
+      "Every field editable: labor hours and rate (default from labor_rates_cents_per_hour), each line's label, qty, price; delete lines",
+      "Add from inventory: searchable list filtered by his trade",
+      "Add custom item by typing or by voice: the contractor says e.g. 'breaker 1, $50' and Gemini via Firebase AI Logic turns it into line items {label, qty, unit_cents} he can edit before saving",
+      "Custom items can be saved to inventory"
+    ],
+    "send": "Send sets status sent and sent_at, posts a chat message with quote_id and a one-line total, and writes a customer inbox item kind bill. The customer sees the bill read-only in the chat and in Visits."
+  },
+  "tech_help": {
+    "replaces": "AI Lab tab in the contractor app",
+    "input": "photos sent inline to Firebase AI Logic Gemini multimodal (no Cloud Storage upload) plus a typed or spoken question",
+    "output": "step-by-step help text",
+    "entry_points": [
+      "Tech Help tab",
+      "'Stuck? Ask AI' camera button on every Alerts request and chat thread, opening Tech Help with that job's summary attached as context"
+    ]
+  },
+  "contractor_nav": [
+    "Alerts",
+    "Chats",
+    "Calendar",
+    "Bills",
+    "Tech Help"
+  ],
+  "customer_nav": [
+    "Pros",
+    "Chats",
+    "Visits"
+  ],
+  "visual": {
+    "direction": "Vibrant 'aurora' look: bright and colorful, never dark. Text always sits on white or frosted-white surfaces so it stays readable.",
+    "background": "Light base (#F8FAFC to #FFFFFF) under 4-5 large soft color blobs (emerald #10B981, sky #0EA5E9, violet #8B5CF6, amber #F59E0B, coral #F43F5E) that drift slowly, plus a diagonal stripe overlay (45 degrees, white and accent stripes at low opacity). Full strength on the welcome and sign-in screens; a calmer version (lower opacity) fixed behind the signed-in app.",
+    "surfaces": "Cards and sheets: white at about 80-90% opacity with blur where supported, a 1px white/60% border and a soft colored shadow. Top bar and tab bar: frosted glass.",
+    "welcome": "Everything centered horizontally and vertically in the full screen (no top bar pushing it up): brand mark + name, a bold headline with a colorful gradient on the key words, one short line, then the two role cards ('I need a contractor' as a vivid emerald-to-sky gradient card, 'I am a contractor' as a frosted card with a violet icon), then the small footer links. Small floating trade icons (bolt, droplet, flame) drift in the background.",
+    "accents": "emerald #10B981, sky #0EA5E9, violet #8B5CF6, amber #F59E0B, coral #F43F5E; gradient buttons",
+    "motion": "Blobs drift (20-30 s loops), cards rise and fade in with a small stagger, buttons press-scale; pulsing ring during calls; respect reduced-motion settings (static background, no drift)."
+  },
+  "inventory": {
+    "collection": "inventory",
+    "seed": "tools/sample-inventory.json is bundled in both apps and used when the collection is empty or offline; seed missing SKUs into Firestore on contractor sign-in",
+    "fields": [
+      "sku",
+      "name",
+      "service_type",
+      "unit_price_cents",
+      "quantity",
+      "contractor_id (optional, for items the contractor added)"
+    ],
+    "editable": "contractor can add items and edit name and price"
+  },
+  "customer_calendar": "Customer Visits tab is a calendar/agenda of their bookings with live times (updates when the contractor changes the time), plus the bills they received",
+  "parity": "Android app and the iPhone web app must behave the same; same tabs, same flows, same data",
+  "pro_profile": {
+    "entry": "Customer Pros list: tapping a pro's card, avatar or name opens the full profile. The Call and Call their AI buttons keep their own action and do not open the profile.",
+    "sections": [
+      "header: initials avatar in trade color, name, business, trade chip, rating stars + review count, license number, city + distance, typical ETA",
+      "actions: Call <first name> (direct in-app call), Call their AI, Message",
+      "Work photos gallery (tap to view full screen with caption)",
+      "About (bio)",
+      "Specialties chips",
+      "Rates: call-out, hourly, typical range"
+    ],
+    "never_show": [
+      "phone",
+      "email",
+      "street_address"
+    ],
+    "photos_collection": "pro_photos",
+    "photo_fields": [
+      "id",
+      "contractor_id",
+      "contractor_name",
+      "caption",
+      "image_data",
+      "width",
+      "height",
+      "created_at"
+    ],
+    "photo_id_rule": "'ph_' + normalizedContractorId + '_' + String(9999999999999 - epochMillis).padStart(13, '0')  (reverse time, so document-id order is newest first)",
+    "image_data": "data:image/jpeg;base64,... downscaled so the longest edge is at most 960 px, JPEG quality about 0.7; string length must be at most 400000 chars",
+    "caption_max_chars": 120,
+    "query": "where contractor_id == normalizedContractorId, limit 24 (Firestore returns document-id order, which the reverse-time id makes newest first; no composite index), then sort by created_at desc on the client. Load only when a profile opens, never in the Pros list.",
+    "contractor_side": "Contractor header avatar opens 'My profile': the same profile as customers see plus 'Add work photo' (camera or gallery, optional caption) and delete on his own photos.",
+    "no_photos_yet": "Show 3 illustrated example tiles per trade, each visibly labeled 'Example' (icon on a trade-colored gradient, never a fake photo), plus for the contractor a prompt to add real photos.",
+    "example_tiles": {
+      "electrical": [
+        "Panel upgrade",
+        "Outlet & GFCI repair",
+        "EV charger install"
+      ],
+      "plumbing": [
+        "Leak repair",
+        "Water heater swap",
+        "Drain clearing"
+      ],
+      "hvac": [
+        "AC tune-up",
+        "Furnace repair",
+        "Thermostat install"
+      ]
+    }
+  },
+  "calendar_edit": {
+    "entry": "Contractor Calendar: tapping any visit opens an edit sheet. A '+ Add' button creates a personal event.",
+    "edit_fields": [
+      "date",
+      "start time (any minute, 5-minute steps)",
+      "duration (30, 60, 90, 120, 180, 240 minutes or keep current)",
+      "notes/description"
+    ],
+    "save_rules": [
+      "If start or end changed and the booking has a customer: status 'rescheduled', and the existing customer inbox alert 'New time' plus the ai_assistant chat line are sent (same as the old Change time).",
+      "If only the description changed: quiet update (no alert, no chat line).",
+      "Personal events never notify anyone."
+    ],
+    "status_actions": [
+      "Confirm (customer visits)",
+      "Mark done",
+      "Cancel visit (customer gets the existing cancel message)",
+      "Delete (personal events only; sets status cancelled)"
+    ],
+    "personal_event": {
+      "collection": "bookings",
+      "id_rule": "'bk_personal_' + normalizedContractorId + '_' + epochMillis",
+      "fields": "same as a booking with source 'personal', selection_mode 'personal', status 'confirmed', customer_name '', customer_email '', customer_phone '', description = title (+ ' \u00b7 ' + note if given), address ''",
+      "label": "Personal",
+      "readers_must": "skip bookings with empty customer_email when building client lists, chat threads, customer visits and bill recipients"
+    },
+    "free_slots": "Personal events and edited visits block the AI receptionist's next-free-slot like any active booking."
+  },
+  "google_calendar_link": {
+    "goal": "Each contractor links his own Google Calendar. Google events show in the SiteSight calendar next to visits, and every SiteSight visit or personal event is copied to his Google Calendar (which is what he sees in Gmail).",
+    "web": {
+      "auth": "Google Identity Services token client (https://accounts.google.com/gsi/client), client id = the project's Google sign-in web client id, scope https://www.googleapis.com/auth/calendar.events. Works for Google and developer-PIN contractors alike; does not touch Firebase Auth.",
+      "token": "Access token kept in memory only (never Firestore, logs, URLs or localStorage). It lasts about an hour; afterwards show 'Reconnect Google Calendar' (one tap).",
+      "read": "GET https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&timeMin&timeMax for the visible month.",
+      "write": "Deterministic event id = 'ss' + lowercase hex of the UTF-8 booking id (valid base32hex). Upsert = PATCH events/{id} (also revives a cancelled event via status 'confirmed'); on 404 POST events with that id. Cancelled booking = DELETE events/{id} (ignore 404/410).",
+      "event_shape": "summary 'SiteSight \u00b7 <customer first name or title> \u00b7 <trade label>' (personal: the title); description: booking description + newline + 'sitesight_booking:<booking id>'; start/end dateTime ISO; reminders default.",
+      "sync_window": "bookings from now-7 days to now+60 days, pushed while the app is open and linked, only when the booking's updated_at/created_at is newer than the last push recorded in memory for this session."
+    },
+    "android": {
+      "auth": "No OAuth. Uses the phone's calendar provider (CalendarContract) with READ_CALENDAR and WRITE_CALENDAR runtime permissions; the contractor picks which Google account calendar (ACCOUNT_TYPE 'com.google', owner calendars) to link. Android syncs it to Google itself.",
+      "read": "CalendarContract.Instances for the visible month across the linked calendar.",
+      "write": "Insert/update Events in the linked calendar with the same summary/description marker 'sitesight_booking:<booking id>'; find existing events by that marker in DESCRIPTION; cancelled booking = delete the event.",
+      "mapping": "booking id -> event id kept in SharedPreferences, falling back to the description marker search."
+    },
+    "single_writer": "To avoid duplicate events when a contractor links on both web and Android, calendar_links/{normalizedContractorId}.writer is set to the platform that linked most recently ('web' | 'android'). Only the writer pushes SiteSight events to Google; the other platform still shows Google events read-only and says 'Syncing to Google from your <platform>'.",
+    "calendar_links_fields": [
+      "contractor_id",
+      "writer",
+      "web_linked_at",
+      "android_linked_at",
+      "updated_at"
+    ],
+    "display": "Google events appear as grey cards labeled 'Google Calendar' with title and time (read-only; on web tapping opens the event's htmlLink). Month grid dots count both.",
+    "privacy": "No Google event titles, tokens or Google account emails are written to Firestore."
+  },
+  "ai_token_usage": {
+    "where": "Contractor 'My profile' (owner mode) shows an 'AI usage' card: Today and Yesterday.",
+    "per_day_fields": [
+      "cloud_tokens",
+      "on_device_tokens",
+      "cloud_runs",
+      "on_device_runs"
+    ],
+    "collection": "token_usage",
+    "doc_id_rule": "normalizedContractorId + '_' + dayKey",
+    "day_key": "YYYY-MM-DD in America/Los_Angeles on every platform, so 'today' does not depend on which device logged it",
+    "write": "Firestore increment() on each AI result; fields contractor_id, day_key, updated_at plus the four counters.",
+    "tokens": "usageMetadata.totalTokenCount when present; otherwise (typically on-device) estimate ceil((prompt chars + output chars) / 4) and also write telemetry tokens_estimated true.",
+    "attribution": [
+      "AI receptionist work (in-call triage, end-of-call summary) counts to the called contractor even though it runs on the customer's device.",
+      "Contractor actions (agent messages, voice bill items, Tech Help, photo analysis, quotes) count to the signed-in contractor.",
+      "Customer-only AI is not counted."
+    ],
+    "saved": "Tokens saved = on_device_tokens (work that would otherwise have gone to cloud Gemini). Never estimate savings from cloud runs. When it is 0, show why: 'Gemini Nano is not available on your devices yet, so everything ran in the cloud.'",
+    "not_included": "Gemini Live voice calls do not report token counts in the SDK; the card says 'Voice calls not included'.",
+    "telemetry": "telemetry docs also get contractor_id, total_tokens and tokens_estimated."
+  },
+  "contractor_profile": {
+    "signup": {
+      "when": "A contractor signs in with Google and has no profile (no contractors/pro_<uid12> doc and no account binding). Never show this as an error; go straight to sign-up.",
+      "steps": [
+        {
+          "title": "About you",
+          "fields": [
+            "your name (prefilled from Google, required)",
+            "business name (required, <= 120)",
+            "trade: plumbing | hvac | electrical (required)",
+            "business address (required, 5-160 chars) saved as street_address; city = the text after the first comma with any ZIP code removed (for example '2415 Valencia St, San Francisco, CA 94110' -> 'San Francisco, CA'), or 'San Francisco' when there is no comma. Customers only ever see the city.",
+            "years in the trade (0-60, optional)",
+            "license number (optional, <= 40)",
+            "short bio for customers (optional, <= 280; default '<Trade> pro serving <city>.')",
+            "specialties: tap chips suggested for the trade, up to 6"
+          ]
+        },
+        {
+          "title": "Your rates",
+          "fields": [
+            "visit / call-out fee (prefilled with the trade default)",
+            "hourly rate (prefilled with the trade default)",
+            "typical job range (auto-filled from the two rates, editable, <= 40)",
+            "services and prices: optional list; one-tap add from the trade's suggestions, each editable or removable"
+          ]
+        }
+      ],
+      "trade_default_rates_cents": {
+        "hvac": {
+          "callout": 8900,
+          "hourly": 14500
+        },
+        "plumbing": {
+          "callout": 9500,
+          "hourly": 13500
+        },
+        "electrical": {
+          "callout": 9900,
+          "hourly": 15500
+        }
+      },
+      "typical_range_rule": "'$' + round((callout + hourly)/100) + '\u2013$' + round((callout + 2*hourly)/100)",
+      "creates": "contractors/pro_<uid12> with all profile fields plus years_experience and rate_items, and account_bindings/<email key>; then opens the contractor app"
+    },
+    "specialty_suggestions": {
+      "electrical": [
+        "Panel upgrades",
+        "EV chargers",
+        "Outlets & switches",
+        "Lighting",
+        "Breaker repair",
+        "Ceiling fans",
+        "Rewiring"
+      ],
+      "plumbing": [
+        "Leak repair",
+        "Drain clearing",
+        "Water heaters",
+        "Faucets & fixtures",
+        "Toilets",
+        "Sewer lines",
+        "Repiping"
+      ],
+      "hvac": [
+        "AC repair",
+        "Furnace repair",
+        "Heat pumps",
+        "Thermostats",
+        "Duct cleaning",
+        "Tune-ups",
+        "Mini-splits"
+      ]
+    },
+    "service_suggestions": {
+      "electrical": [
+        {
+          "label": "Outlet or switch install",
+          "price_cents": 12000,
+          "unit": "flat"
+        },
+        {
+          "label": "Ceiling fan install",
+          "price_cents": 18000,
+          "unit": "flat"
+        },
+        {
+          "label": "EV charger install",
+          "price_cents": 65000,
+          "unit": "starting_at"
+        },
+        {
+          "label": "Panel upgrade",
+          "price_cents": 180000,
+          "unit": "starting_at"
+        }
+      ],
+      "plumbing": [
+        {
+          "label": "Drain clearing",
+          "price_cents": 15000,
+          "unit": "flat"
+        },
+        {
+          "label": "Faucet replacement",
+          "price_cents": 18000,
+          "unit": "flat"
+        },
+        {
+          "label": "Leak repair",
+          "price_cents": 16000,
+          "unit": "starting_at"
+        },
+        {
+          "label": "Water heater install",
+          "price_cents": 140000,
+          "unit": "starting_at"
+        }
+      ],
+      "hvac": [
+        {
+          "label": "AC tune-up",
+          "price_cents": 12900,
+          "unit": "flat"
+        },
+        {
+          "label": "Thermostat install",
+          "price_cents": 16000,
+          "unit": "flat"
+        },
+        {
+          "label": "Furnace repair",
+          "price_cents": 18000,
+          "unit": "starting_at"
+        },
+        {
+          "label": "Duct cleaning",
+          "price_cents": 35000,
+          "unit": "starting_at"
+        }
+      ]
+    },
+    "rate_items": {
+      "field": "rate_items",
+      "shape": {
+        "id": "string ('rate_' + epochMillis + '_' + index)",
+        "label": "string 1-60",
+        "price_cents": "integer 0-10000000",
+        "unit": "'flat' | 'per_hour' | 'starting_at'"
+      },
+      "max": 12,
+      "display": "flat -> '$120'; per_hour -> '$95/hr'; starting_at -> 'from $650'"
+    },
+    "rates_editor": {
+      "entry": "Contractor 'My profile' -> 'Rates & services' card -> Edit. Available to every contractor (Google or PIN accounts, including the sample pros).",
+      "edits": [
+        "visit / call-out fee",
+        "hourly rate",
+        "typical job range (with an 'Auto' button that applies the rule)",
+        "services and prices (add from suggestions, add custom, edit, remove, max 12)",
+        "short bio",
+        "specialties"
+      ],
+      "save": "setDoc(contractors/{id}, full current profile + changes + updated_at, merge) so a sample pro's doc is complete when it is first written; customers see the new values immediately on the Pros card ('$X visit') and the profile Rates section.",
+      "customer_view": "Profile 'Rates' shows Visit, Hourly, Typical job, then a 'Services & prices' list."
+    },
+    "city_from_address_examples": [
+      {
+        "address": "2415 Valencia St, San Francisco, CA 94110",
+        "city": "San Francisco, CA"
+      },
+      {
+        "address": "18 Main Street, Oakland",
+        "city": "Oakland"
+      },
+      {
+        "address": "418 Willow Glen Way",
+        "city": "San Francisco"
+      }
+    ]
+  }
+}

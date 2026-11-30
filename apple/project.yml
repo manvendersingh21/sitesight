@@ -1,0 +1,177 @@
+name: SiteSight
+options:
+  bundleIdPrefix: com.sitesight
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk.git
+    from: 12.19.0
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS.git
+    from: 9.1.0
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  SiteSightCore:
+    type: library.static
+    platform: [iOS, macOS]
+    deploymentTarget:
+      iOS: "18.0"
+      macOS: "15.0"
+    sources:
+      - path: Sources/SiteSightCore
+    settings:
+      base:
+        PRODUCT_NAME: SiteSightCore
+        PRODUCT_MODULE_NAME: SiteSightCore
+        PRODUCT_BUNDLE_IDENTIFIER: com.sitesight.core
+        DEFINES_MODULE: YES
+
+  SiteSight-iOS:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Sources/SiteSightApp
+      - path: SiteSight/Assets.xcassets
+      - path: SiteSight/GoogleService-Info.plist
+        optional: true
+        buildPhase: resources
+    dependencies:
+      - target: SiteSightCore_iOS
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseAILogic
+      - package: Firebase
+        product: FirebaseAppCheck
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseRemoteConfig
+      - package: Firebase
+        product: FirebaseStorage
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    postBuildScripts:
+      - name: Register Google Sign-In URL Scheme
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        script: |
+          set -euo pipefail
+          SOURCE_PLIST="${SRCROOT}/SiteSight/GoogleService-Info.plist"
+          BUILT_PLIST="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
+          [ -f "$SOURCE_PLIST" ] && [ -f "$BUILT_PLIST" ] || exit 0
+          REVERSED_ID="$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" "$SOURCE_PLIST" 2>/dev/null || true)"
+          case "$REVERSED_ID" in
+            ""|*REPLACE_WITH*) exit 0 ;;
+          esac
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$BUILT_PLIST" >/dev/null 2>&1 || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$BUILT_PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$BUILT_PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string GoogleSignIn" "$BUILT_PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$BUILT_PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED_ID" "$BUILT_PLIST"
+    info:
+      path: SiteSight/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: SiteSight
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: "SiteSight uses your microphone for Gemini Live voice dispatch and offline field technician voice notes."
+        NSCameraUsageDescription: "SiteSight uses your camera to capture HVAC, plumbing, and electrical equipment for Gemini multimodal diagnosis."
+        NSPhotoLibraryUsageDescription: "SiteSight accesses your photo library so you can attach equipment photos to service requests."
+        NSSpeechRecognitionUsageDescription: "SiteSight uses on-device speech recognition for field technician voice fallback when offline."
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.sitesight.hybrid
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SUPPORTS_MACCATALYST: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+  SiteSight-macOS:
+    type: application
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources/SiteSightApp
+      - path: SiteSight/Assets.xcassets
+      - path: SiteSight/GoogleService-Info.plist
+        optional: true
+        buildPhase: resources
+    dependencies:
+      - target: SiteSightCore_macOS
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseAILogic
+      - package: Firebase
+        product: FirebaseAppCheck
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+      - package: Firebase
+        product: FirebaseRemoteConfig
+      - package: Firebase
+        product: FirebaseStorage
+    info:
+      path: SiteSight/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: SiteSight
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        NSMicrophoneUsageDescription: "SiteSight uses your microphone for Gemini Live voice dispatch and offline field technician voice notes."
+        NSCameraUsageDescription: "SiteSight uses your camera to capture HVAC, plumbing, and electrical equipment for Gemini multimodal diagnosis."
+        NSPhotoLibraryUsageDescription: "SiteSight accesses your photo library so you can attach equipment photos to service requests."
+        NSSpeechRecognitionUsageDescription: "SiteSight uses on-device speech recognition for field technician voice fallback when offline."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sitesight.hybrid
+        COMBINE_HIDPI_IMAGES: YES
+
+  SiteSightCoreTests:
+    type: bundle.unit-test
+    platform: [iOS, macOS]
+    deploymentTarget:
+      iOS: "18.0"
+      macOS: "15.0"
+    sources:
+      - path: Tests/SiteSightCoreTests
+    dependencies:
+      - target: SiteSightCore_${platform}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sitesight.core.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  SiteSight-iOS:
+    build:
+      targets:
+        SiteSight-iOS: all
+    test:
+      targets:
+        - SiteSightCoreTests_iOS
+  SiteSight-macOS:
+    build:
+      targets:
+        SiteSight-macOS: all
+    test:
+      targets:
+        - SiteSightCoreTests_macOS

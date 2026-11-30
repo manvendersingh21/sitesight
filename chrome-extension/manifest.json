@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "SiteSight Hybrid Clipper (Gemini Nano 4)",
+  "version": "1.0.0",
+  "description": "Clip customer emails, web leads, and supplier part SKUs on-device with Gemini Nano 4 via Firebase AI Logic into Cloud Firestore.",
+  "permissions": [
+    "sidePanel",
+    "contextMenus",
+    "activeTab",
+    "storage"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open SiteSight Hybrid Clipper"
+  }
+}

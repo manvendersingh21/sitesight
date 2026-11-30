@@ -1,0 +1,141 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validServiceType(value) {
+      return value in ['hvac', 'plumbing', 'electrical'];
+    }
+
+    function validRequestCreate() {
+      return request.resource.data.customer_name is string
+        && request.resource.data.customer_name.size() > 0
+        && request.resource.data.customer_name.size() <= 120
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() <= 32
+        && validServiceType(request.resource.data.service_type)
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 4000;
+    }
+
+    match /requests/{requestId} {
+      allow create: if validRequestCreate();
+      allow read, update, delete: if signedIn();
+    }
+
+    match /quotes/{quoteId} {
+      // A direct /pay/{quoteId} link stays readable; listing quotes needs sign-in.
+      allow get: if true;
+      allow list: if signedIn();
+      allow create: if signedIn();
+      // A paid quote is a settled record: nobody can edit or delete it afterwards.
+      allow update, delete: if signedIn() && resource.data.get('status', '') != 'paid';
+    }
+
+    match /pro_photos/{photoId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.contractor_id is string
+        && request.resource.data.contractor_id.size() > 0
+        && request.resource.data.image_data is string
+        && request.resource.data.image_data.size() <= 400000
+        && request.resource.data.image_data.matches('^data:image/jpeg;base64,.*')
+        && request.resource.data.caption is string
+        && request.resource.data.caption.size() <= 120;
+      allow delete: if signedIn();
+      allow update: if false;
+    }
+
+    match /token_usage/{usageId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.contractor_id is string
+        && request.resource.data.day_key is string
+        && request.resource.data.cloud_tokens is number
+        && request.resource.data.on_device_tokens is number
+        && request.resource.data.cloud_runs is number
+        && request.resource.data.on_device_runs is number;
+      allow delete: if false;
+    }
+
+    match /calendar_links/{contractorId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.writer in ['web', 'android'];
+      allow delete: if signedIn();
+    }
+
+    match /inventory/{itemId} {
+      allow read, write: if signedIn();
+    }
+
+    match /orders/{orderId} {
+      allow read, write: if signedIn();
+    }
+
+    match /bookings/{bookingId} {
+      allow read, write: if signedIn();
+    }
+
+    match /inbox/{messageId} {
+      allow read, write: if signedIn();
+    }
+
+    match /customers/{customerId} {
+      allow read, write: if signedIn();
+    }
+
+    match /contractors/{contractorId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && (!('rate_items' in request.resource.data)
+          || (request.resource.data.rate_items is list && request.resource.data.rate_items.size() <= 12));
+      allow delete: if signedIn();
+    }
+
+    match /calls/{callId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.contractor_name is string
+        && request.resource.data.caller_name is string;
+      allow delete: if signedIn();
+
+      match /ice/{candidateId} {
+        allow read, create: if signedIn();
+        allow update, delete: if false;
+      }
+    }
+
+    match /account_bindings/{emailKey} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 3
+        && request.resource.data.email.size() <= 160;
+      allow delete: if signedIn();
+    }
+
+    match /messages/{messageId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.thread_id is string
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.sender_role in ['customer', 'contractor', 'ai_assistant'];
+      allow delete: if signedIn();
+    }
+
+    match /telemetry/{eventId} {
+      allow read: if true;
+      allow create: if request.resource.data.source in ['on_device', 'in_cloud']
+        && request.resource.data.platform is string
+        && request.resource.data.task is string;
+      allow update, delete: if signedIn();
+    }
+  }
+}

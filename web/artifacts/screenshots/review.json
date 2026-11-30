@@ -1,0 +1,24 @@
+{
+  "base": "http://127.0.0.1:5173",
+  "generated_at": "2026-11-21T09:36:12.520Z",
+  "mock_responses": false,
+  "submissions": 0,
+  "screenshots": [
+    "desktop-home.png",
+    "desktop-hero.png",
+    "desktop-request-form.png",
+    "desktop-contractor-login.png",
+    "mobile-home.png",
+    "mobile-hero.png",
+    "mobile-request-form.png",
+    "mobile-contractor-login.png"
+  ],
+  "checks": [
+    "desktop: layout, service selection, image preview/removal, hidden phone links, contractor route, no browser storage",
+    "mobile: layout, service selection, image preview/removal, hidden phone links, contractor route, no browser storage",
+    "No horizontal overflow at 320px",
+    "No horizontal overflow at 768px",
+    "No horizontal overflow at 1024px"
+  ],
+  "errors": []
+}

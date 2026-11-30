@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-11-30T18:33:57.602Z",
+  "seed": 20261121,
+  "chromiumExecutable": "playwright-default",
+  "workerCount": 6,
+  "transitionsPerWorker": 48,
+  "totalTransitions": 288,
+  "appBreakdown": {
+    "web": {
+      "workers": 3,
+      "transitions": 144,
+      "routesVisited": [
+        "/",
+        "/contractor",
+        "/payment/success",
+        "/account",
+        "/payment/cancel"
+      ],
+      "actionsExecuted": {
+        "command_palette_navigate": 12,
+        "toggle_dead_zone_offline_event": 12,
+        "account_portal_and_payment_routes": 8,
+        "hybrid_lab_pii_inject_and_scrub": 8,
+        "hybrid_lab_escalator_toggle": 10,
+        "home_request_preset_and_adversarial_fill": 16,
+        "close_hybrid_lab": 9,
+        "hybrid_lab_mode_toggle": 15,
+        "open_and_interact_voice_dock": 11,
+        "contractor_demo_and_tabs": 12,
+        "open_hybrid_lab": 10,
+        "home_service_select_and_faq": 14,
+        "hybrid_lab_preset": 7
+      }
+    },
+    "desktop": {
+      "workers": 3,
+      "transitions": 144,
+      "stagesVisited": [
+        "queue",
+        "race",
+        "escalator",
+        "voice"
+      ],
+      "actionsExecuted": {
+        "queue_work_order_export_and_telemetry_json": 9,
+        "queue_trade_filter_and_gbb_tiers": 15,
+        "switch_stage_nav": 11,
+        "inference_mode_policy_toggle": 17,
+        "judge_scenario_preset": 14,
+        "live_voice_console_controls_and_turn": 13,
+        "queue_intake_composer_adversarial": 12,
+        "toggle_dead_zone_offline_and_restore": 10,
+        "race_arena_presets_and_adversarial_prompt": 11,
+        "escalator_load_and_adversarial_pii_scrub": 14,
+        "switch_stage_shortcut": 9,
+        "judge_demo_auth_and_copilot_input": 9
+      }
+    }
+  },
+  "invariants": [
+    "zero_uncaught_pageerror",
+    "zero_console_error",
+    "root_mounted_non_empty",
+    "zero_dom_nan_undefined_object_leaks",
+    "zero_banned_third_party_network_requests"
+  ],
+  "invariantsChecked": 1470,
+  "violations": [],
+  "durationMs": 21233,
+  "passed": true
+}

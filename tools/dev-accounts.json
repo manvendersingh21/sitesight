@@ -1,0 +1,71 @@
+{
+  "pin": "0000",
+  "firebasePassword": "SiteSight2026!",
+  "emailDomain": "sitesight.app",
+  "contractors": [
+    {
+      "handle": "marcus",
+      "contractorId": "crew_marcus",
+      "name": "Marcus Chen",
+      "trade": "plumbing"
+    },
+    {
+      "handle": "carlos",
+      "contractorId": "crew_carlos",
+      "name": "Carlos Ramirez",
+      "trade": "plumbing"
+    },
+    {
+      "handle": "leo",
+      "contractorId": "crew_leo",
+      "name": "Leo Gallagher",
+      "trade": "plumbing"
+    },
+    {
+      "handle": "elena",
+      "contractorId": "crew_elena",
+      "name": "Elena Morales",
+      "trade": "hvac"
+    },
+    {
+      "handle": "priya",
+      "contractorId": "crew_priya",
+      "name": "Priya Nair",
+      "trade": "hvac"
+    },
+    {
+      "handle": "samir",
+      "contractorId": "crew_samir",
+      "name": "Samir Haddad",
+      "trade": "hvac"
+    },
+    {
+      "handle": "devon",
+      "contractorId": "crew_devon",
+      "name": "Devon Brooks",
+      "trade": "electrical"
+    },
+    {
+      "handle": "hannah",
+      "contractorId": "crew_hannah",
+      "name": "Hannah Kim",
+      "trade": "electrical"
+    },
+    {
+      "handle": "andre",
+      "contractorId": "crew_andre",
+      "name": "Andre Washington",
+      "trade": "electrical"
+    }
+  ],
+  "localTestCustomers": [
+    {
+      "handle": "alex",
+      "name": "Alex Mercer"
+    },
+    {
+      "handle": "maya",
+      "name": "Maya Patel"
+    }
+  ]
+}

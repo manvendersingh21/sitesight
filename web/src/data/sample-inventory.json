@@ -1,0 +1,27 @@
+{
+  "currency": "USD",
+  "labor_rates_cents_per_hour": { "electrical": 12500, "plumbing": 11500, "hvac": 13500 },
+  "items": [
+    { "sku": "ELC-BRK-20DF", "name": "20A AFCI/GFCI breaker", "service_type": "electrical", "unit_price_cents": 6400, "quantity": 5 },
+    { "sku": "ELC-BRK-15SP", "name": "15A single-pole breaker", "service_type": "electrical", "unit_price_cents": 1800, "quantity": 12 },
+    { "sku": "ELC-GFCI-20", "name": "20A GFCI outlet", "service_type": "electrical", "unit_price_cents": 2900, "quantity": 10 },
+    { "sku": "ELC-SW-DIM", "name": "LED dimmer switch", "service_type": "electrical", "unit_price_cents": 3400, "quantity": 8 },
+    { "sku": "ELC-WIRE-12", "name": "12/2 Romex wire (25 ft)", "service_type": "electrical", "unit_price_cents": 4500, "quantity": 6 },
+    { "sku": "ELC-SMK-CO", "name": "Smoke + CO detector", "service_type": "electrical", "unit_price_cents": 5200, "quantity": 7 },
+    { "sku": "ELC-FIX-LED", "name": "LED ceiling fixture", "service_type": "electrical", "unit_price_cents": 7900, "quantity": 4 },
+    { "sku": "PLM-CPL-075", "name": "3/4\" copper coupling + shutoff", "service_type": "plumbing", "unit_price_cents": 3800, "quantity": 4 },
+    { "sku": "PLM-WAX-RING", "name": "Toilet wax ring kit", "service_type": "plumbing", "unit_price_cents": 1200, "quantity": 15 },
+    { "sku": "PLM-FLAP-UNI", "name": "Universal toilet flapper", "service_type": "plumbing", "unit_price_cents": 900, "quantity": 20 },
+    { "sku": "PLM-PTRAP-15", "name": "1-1/2\" P-trap", "service_type": "plumbing", "unit_price_cents": 1500, "quantity": 10 },
+    { "sku": "PLM-FAUC-KIT", "name": "Kitchen faucet cartridge", "service_type": "plumbing", "unit_price_cents": 3200, "quantity": 6 },
+    { "sku": "PLM-WH-ANODE", "name": "Water heater anode rod", "service_type": "plumbing", "unit_price_cents": 4800, "quantity": 3 },
+    { "sku": "PLM-SUPPLY-20", "name": "Braided supply line 20\"", "service_type": "plumbing", "unit_price_cents": 1100, "quantity": 18 },
+    { "sku": "HVAC-CAP-4505", "name": "45/5 uF dual run capacitor", "service_type": "hvac", "unit_price_cents": 4200, "quantity": 6 },
+    { "sku": "HVAC-FLT-16", "name": "16x25x1 MERV 11 filter", "service_type": "hvac", "unit_price_cents": 1900, "quantity": 24 },
+    { "sku": "HVAC-CONT-30", "name": "30A contactor", "service_type": "hvac", "unit_price_cents": 3600, "quantity": 5 },
+    { "sku": "HVAC-THERM-WF", "name": "Wi-Fi thermostat", "service_type": "hvac", "unit_price_cents": 14900, "quantity": 3 },
+    { "sku": "HVAC-IGN-HSI", "name": "Hot surface igniter", "service_type": "hvac", "unit_price_cents": 5800, "quantity": 4 },
+    { "sku": "HVAC-REF-410", "name": "R-410A refrigerant (per lb)", "service_type": "hvac", "unit_price_cents": 9500, "quantity": 10 },
+    { "sku": "HVAC-MOTOR-FAN", "name": "Condenser fan motor", "service_type": "hvac", "unit_price_cents": 18900, "quantity": 2 }
+  ]
+}

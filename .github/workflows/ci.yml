@@ -1,0 +1,195 @@
+name: SiteSight Multi-Platform Hybrid AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  trust-pyramid-factory:
+    name: Architecture Lint, Firebase Validation & Property Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: |
+          node tools/architecture-lint.mjs --strict-verification-refs
+          node tools/sitesight-factory.mjs feature-map --strict-verification-refs
+          node firebase-tests/validate-firebase.mjs
+          cd web && npm ci && NODE_OPTIONS="--max-old-space-size=6144" npm run test:property
+
+  web-desktop-pwa:
+    name: Website & Desktop Chrome PWA (web/) + Workstation (desktop/) + E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: |
+          cd web && npm ci && npm run check && npm test && npm run build
+          cd ../desktop && ln -sfn ../web/node_modules node_modules
+          npm run check && npm test && npm run build
+          cd ../chrome-extension && ln -sfn ../web/node_modules node_modules
+          npm run check && npm test && npm run build
+          cd ../web && npx playwright install chromium && npm run test:e2e
+
+  chrome-extension:
+    name: Chrome Side-Panel Extension (chrome-extension/)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: |
+          cd web && npm ci
+          cd ../chrome-extension
+          ln -sfn ../web/node_modules node_modules
+          npm run check
+          npm test
+          npm run build
+          test -f dist/manifest.json
+          test -f dist/background.js
+          test -f dist/sidepanel.html
+
+  android-app:
+    name: Native Android Kotlin App (android/)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - env:
+          ANDROID_GOOGLE_SERVICES_JSON_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_B64 }}
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            export SITESIGHT_DEBUG_KEYSTORE="$RUNNER_TEMP/sitesight-debug.keystore"
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 --decode > "$SITESIGHT_DEBUG_KEYSTORE"
+          fi
+          if [ -n "$ANDROID_GOOGLE_SERVICES_JSON_B64" ]; then
+            printf '%s' "$ANDROID_GOOGLE_SERVICES_JSON_B64" | base64 --decode > android/app/google-services.json
+          else
+            cp android/app/google-services.example.json android/app/google-services.json
+          fi
+          cd android
+          ./gradlew testDebugUnitTest assembleDebug
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+            EXPECTED=$(keytool -list -v -keystore "$SITESIGHT_DEBUG_KEYSTORE" -storetype pkcs12 -storepass android -alias androiddebugkey | awk '/SHA256:/{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+            "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk 2>&1 | tee "$RUNNER_TEMP/apksigner.txt"
+            ACTUAL=$(grep -m1 'certificate SHA-256 digest:' "$RUNNER_TEMP/apksigner.txt" | awk '{print $NF}')
+            echo "Expected signer $EXPECTED, APK signer $ACTUAL"
+            test -n "$EXPECTED" && test "$EXPECTED" = "$ACTUAL"
+          fi
+      - name: Upload Android Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sitesight-android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+      - name: Authenticate to Google Cloud for the downloads bucket
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 }}
+      - name: Set up gcloud for the downloads bucket
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/setup-gcloud@v2
+      - name: Publish APK to the public downloads bucket
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gcloud storage cp android/app/build/outputs/apk/debug/app-debug.apk gs://sitesight-51fe4-downloads/SiteSight-Hybrid.apk \
+            --content-type=application/vnd.android.package-archive --cache-control="no-cache, max-age=0"
+
+  apple-universal:
+    name: Apple Core & Swift Verification (apple/)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          swiftc -warnings-as-errors apple/Sources/SiteSightCore/*.swift apple/scripts/verify-core.swift -o /tmp/sitesight_apple_verify
+          /tmp/sitesight_apple_verify
+          swift package --package-path apple dump-package >/dev/null
+      - name: Build & Test SiteSight-iOS Suite + Package iPhone IPA
+        env:
+          IOS_GOOGLE_SERVICE_INFO_PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          brew install xcodegen
+          if [ -n "$IOS_GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
+            printf '%s' "$IOS_GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > apple/SiteSight/GoogleService-Info.plist
+          else
+            cp apple/SiteSight/GoogleService-Info.example.plist apple/SiteSight/GoogleService-Info.plist
+          fi
+          cd apple
+          xcodegen generate
+          IPHONE_SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devs in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append((runtime, d["udid"]))
+          if not candidates:
+              raise SystemExit("No available iPhone Simulator found")
+          candidates.sort(key=lambda item: item[0], reverse=True)
+          print(candidates[0][1])
+          ')
+          echo "Running SiteSight-iOS Swift Testing @Suite on Simulator UDID=$IPHONE_SIM_ID"
+          xcodebuild test \
+            -project SiteSight.xcodeproj \
+            -scheme SiteSight-iOS \
+            -destination "platform=iOS Simulator,id=$IPHONE_SIM_ID" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO
+          xcodebuild \
+            -project SiteSight.xcodeproj \
+            -scheme SiteSight-iOS \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath /tmp/SiteSightIOSDevice \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+          codesign --force --deep --sign - /tmp/SiteSightIOSDevice/Build/Products/Release-iphoneos/SiteSight-iOS.app
+          mkdir -p /tmp/ipa/Payload
+          cp -R /tmp/SiteSightIOSDevice/Build/Products/Release-iphoneos/SiteSight-iOS.app /tmp/ipa/Payload/SiteSight-iOS.app
+          (cd /tmp/ipa && ditto -c -k --sequesterRsrc --keepParent Payload /tmp/SiteSight-Hybrid-iOS.ipa)
+          ls -lh /tmp/SiteSight-Hybrid-iOS.ipa
+      - name: Upload iPhone IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sitesight-ios-ipa
+          path: /tmp/SiteSight-Hybrid-iOS.ipa
+          retention-days: 14
+      - name: Authenticate to Google Cloud for the downloads bucket
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SITESIGHT_51FE4 }}
+      - name: Set up gcloud for the downloads bucket
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: google-github-actions/setup-gcloud@v2
+      - name: Publish IPA to the public downloads bucket
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gcloud storage cp /tmp/SiteSight-Hybrid-iOS.ipa gs://sitesight-51fe4-downloads/SiteSight-Hybrid-iOS.ipa \
+            --content-type=application/octet-stream --cache-control="no-cache, max-age=0"

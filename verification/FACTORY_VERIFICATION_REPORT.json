@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-11-30T18:34:52.085Z",
+  "startedAt": "2026-11-30T18:33:31.645Z",
+  "overallStatus": "passed",
+  "totalDurationMs": 80007,
+  "environment": {
+    "nodeVersion": "v26.13.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "androidHomeConfigured": false
+  },
+  "counts": {
+    "totalSteps": 8,
+    "passedSteps": 8,
+    "failedSteps": 0,
+    "skippedSubtasks": 1,
+    "capabilitiesMapped": 11,
+    "deliverablesVerified": 5,
+    "mappedFilesVerified": 283,
+    "mappedSymbolsVerified": 233,
+    "totalChecksDetected": 230
+  },
+  "steps": [
+    {
+      "id": "lint",
+      "name": "Trust-Pyramid Architecture Lint",
+      "command": "node tools/architecture-lint.mjs",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:31.646Z",
+      "completedAt": "2026-11-30T18:33:32.159Z",
+      "durationMs": 512,
+      "exitCode": 0,
+      "counts": {
+        "passed": 6,
+        "failed": 0
+      },
+      "summary": "All 6 Trust-Pyramid architecture rules passed with 0 violations."
+    },
+    {
+      "id": "feature-map",
+      "name": "Feature Map Schema & File Existence",
+      "command": "node tools/sitesight-factory.mjs feature-map",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:32.159Z",
+      "completedAt": "2026-11-30T18:33:32.169Z",
+      "durationMs": 10,
+      "exitCode": 0,
+      "counts": {
+        "passed": 48,
+        "failed": 0,
+        "filesVerified": 283,
+        "symbolsVerified": 233,
+        "verificationRefsVerified": 44
+      },
+      "summary": "Validated 11 capabilities across 5 deliverables (283 files, 233 symbols)."
+    },
+    {
+      "id": "firebase",
+      "name": "Firebase & Zero-Leak Validation",
+      "command": "node firebase-tests/validate-firebase.mjs",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:32.169Z",
+      "completedAt": "2026-11-30T18:33:32.307Z",
+      "durationMs": 138,
+      "exitCode": 0,
+      "counts": {
+        "passed": 10,
+        "failed": 0
+      },
+      "summary": "Firebase rules, indexes, Remote Config, Hosting, and zero-leak checks passed (10 checks)."
+    },
+    {
+      "id": "formal",
+      "name": "Formal Verification Suite",
+      "command": "node verification/formal/run-formal-suite.mjs (verified cached PROOF_REPORT.json)",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:32.307Z",
+      "completedAt": "2026-11-30T18:33:32.307Z",
+      "durationMs": 2,
+      "exitCode": 0,
+      "counts": {
+        "passed": 3,
+        "failed": 0
+      },
+      "summary": "Verified PROOF_REPORT.json (389200 TLC states, 9 Lean theorems, 12 Z3 checks)."
+    },
+    {
+      "id": "property",
+      "name": "Property-Based Tests (fast-check / Vitest)",
+      "command": "cd web && NODE_OPTIONS=--max-old-space-size=6144 npx vitest run --config vitest.property.config.ts",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:32.308Z",
+      "completedAt": "2026-11-30T18:33:36.273Z",
+      "durationMs": 3965,
+      "exitCode": 0,
+      "counts": {
+        "passed": 21,
+        "failed": 0
+      },
+      "summary": "Property-based invariant suite passed (21 assertions/tests)."
+    },
+    {
+      "id": "fuzzer",
+      "name": "Stateful Playwright UI Monkey Fuzzer",
+      "command": "node verification/ui-fuzzer/stateful-monkey.mjs",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:36.273Z",
+      "completedAt": "2026-11-30T18:33:57.634Z",
+      "durationMs": 21361,
+      "exitCode": 0,
+      "counts": {
+        "passed": 1,
+        "failed": 0
+      },
+      "summary": "Stateful UI fuzzer completed with zero unhandled page errors or broken invariants."
+    },
+    {
+      "id": "unit-and-build",
+      "name": "Deliverable Check, Unit Tests & Production Builds",
+      "command": "web/desktop/chrome-extension (check + test + build) + android (./gradlew testDebugUnitTest assembleDebug if ANDROID_HOME set)",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:33:57.635Z",
+      "completedAt": "2026-11-30T18:34:20.629Z",
+      "durationMs": 22994,
+      "exitCode": 0,
+      "counts": {
+        "passed": 132,
+        "failed": 0,
+        "skippedSubtasks": 1
+      },
+      "subtargets": [
+        {
+          "target": "web",
+          "status": "passed",
+          "testsPassed": 103,
+          "durationMs": 10077
+        },
+        {
+          "target": "desktop",
+          "status": "passed",
+          "testsPassed": 17,
+          "durationMs": 5404
+        },
+        {
+          "target": "chrome-extension",
+          "status": "passed",
+          "testsPassed": 11,
+          "durationMs": 4444
+        },
+        {
+          "target": "android",
+          "status": "skipped_no_android_home",
+          "durationMs": 0
+        },
+        {
+          "target": "apple",
+          "status": "passed",
+          "durationMs": 3070
+        }
+      ],
+      "summary": "Built and tested web, desktop, and chrome-extension cleanly (android skipped: ANDROID_HOME unset)."
+    },
+    {
+      "id": "e2e",
+      "name": "Playwright Multi-Deliverable E2E Suite",
+      "command": "cd web && npm run test:e2e",
+      "status": "passed",
+      "startedAt": "2026-11-30T18:34:20.629Z",
+      "completedAt": "2026-11-30T18:34:51.653Z",
+      "durationMs": 31024,
+      "exitCode": 0,
+      "counts": {
+        "passed": 9,
+        "failed": 0
+      },
+      "summary": "Playwright E2E suite passed (9 specs) across mobile SF directory, two-phone calls, workstation & extension."
+    }
+  ]
+}

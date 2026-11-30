@@ -1,0 +1,1107 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "SiteSight Hybrid AI Suite",
+  "stackPolicy": "100% Google & Firebase (Cloud Firestore, Firebase AI Logic, App Check, Remote Config, Auth, Storage, Hosting, Google Pay TEST)",
+  "deliverables": [
+    "web",
+    "desktop",
+    "chrome-extension",
+    "android",
+    "apple"
+  ],
+  "capabilities": {
+    "hybrid_triage_routing": {
+      "title": "Hybrid Triage & InferenceMode Routing",
+      "description": "Classifies HVAC, plumbing, and electrical service requests with urgency and immediate shutoff steps across PREFER_ON_DEVICE, ONLY_ON_DEVICE, PREFER_IN_CLOUD, and ONLY_IN_CLOUD, plus side-by-side local vs cloud race benchmarking. Every AI result records tokens per contractor per Pacific day in token_usage; contractors see today's and yesterday's cloud tokens and on-device savings in My profile.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/hybrid.ts",
+            "web/src/RequestForm.tsx",
+            "web/src/HybridLabDrawer.tsx",
+            "web/src/firebase.ts",
+            "web/src/hooks/useSiteSightEffects.ts",
+            "web/src/MobileProProfile.tsx"
+          ],
+          "entrySymbols": [
+            "triageServiceRequest",
+            "parseTriageResult",
+            "runHybridRace",
+            "RequestForm",
+            "useAppShellEffects",
+            "tokenUsage",
+            "setTelemetryContractor",
+            "useTokenUsage",
+            "AiUsageCard"
+          ],
+          "testFiles": [
+            "web/src/test/hybrid.test.ts",
+            "web/src/test/RequestForm.test.tsx",
+            "web/src/test/calendarTokens.test.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/hybrid.ts",
+            "desktop/src/WorkstationApp.tsx",
+            "desktop/src/firestoreWorkstation.ts",
+            "desktop/src/firebase.ts",
+            "desktop/src/hooks/useWorkstationEffects.ts"
+          ],
+          "entrySymbols": [
+            "triageServiceRequest",
+            "parseTriageResult",
+            "runHybridRace",
+            "WorkstationApp",
+            "useWorkstationBootstrap"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/SidePanelApp.tsx",
+            "chrome-extension/src/background.ts",
+            "chrome-extension/src/firebaseExt.ts",
+            "chrome-extension/src/hooks/useExtensionClipSync.ts"
+          ],
+          "entrySymbols": [
+            "extractLeadFromClip",
+            "parseClippedLeadJson",
+            "SidePanelApp",
+            "useExtensionClipSync"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/model/SiteSightModels.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/HomeownerTriageScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/HybridBenchmarkScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/MobileMarketplaceScreens.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ai/OnDeviceModelMonitor.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/model/OnDeviceReadiness.kt"
+          ],
+          "entrySymbols": [
+            "triageHomeProblem",
+            "runHybridRace",
+            "parseTriage",
+            "HomeownerTriageScreen",
+            "OnDeviceModelMonitor",
+            "OnDeviceReadiness"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt",
+            "android/app/src/test/java/com/sitesight/hybrid/OnDeviceReadinessTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightApp/HybridAILogicEngine.swift",
+            "apple/Sources/SiteSightCore/HybridParsersAndPrivacy.swift",
+            "apple/Sources/SiteSightApp/CustomerTriageView.swift",
+            "apple/Sources/SiteSightApp/HybridLabView.swift",
+            "apple/Sources/SiteSightApp/RoleAuthAndDirectoryViews.swift"
+          ],
+          "entrySymbols": [
+            "triageRequest",
+            "selectRoute",
+            "parseTriageJSON",
+            "runHybridRace"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "formal": [
+          "verification/formal/HybridDispatch.tla",
+          "verification/formal/HybridProofs.lean",
+          "verification/formal/prove_invariants.py",
+          "verification/formal/run-formal-suite.mjs"
+        ],
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ],
+        "fuzzer": [
+          "verification/ui-fuzzer/stateful-monkey.mjs"
+        ]
+      }
+    },
+    "dead_zone_offline_mode": {
+      "title": "Dead-Zone Offline Field Structuring & Persistent Firestore Sync",
+      "description": "Structures shorthand technician notes locally on-device with zero network egress and queues requests, quotes, clips, and telemetry in offline persistent storage until connectivity returns.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/hybrid.ts",
+            "web/src/firestoreStore.ts",
+            "web/src/Dashboard.tsx",
+            "web/public/sw.js"
+          ],
+          "entrySymbols": [
+            "structureFieldNotes",
+            "parseFieldNoteResult",
+            "saveFieldTechLogInFirestore",
+            "subscribeRecordsFromFirestore"
+          ],
+          "testFiles": [
+            "web/src/test/hybrid.test.ts",
+            "web/src/test/Dashboard.test.tsx"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/hybrid.ts",
+            "desktop/src/firestoreWorkstation.ts",
+            "desktop/src/WorkstationApp.tsx"
+          ],
+          "entrySymbols": [
+            "structureFieldNotes",
+            "parseFieldNoteResult",
+            "saveFieldTechLogInFirestore",
+            "subscribeWorkstationCollection",
+            "resolveScenarioInferenceMode"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/clipQueue.ts",
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/SidePanelApp.tsx"
+          ],
+          "entrySymbols": [
+            "enqueueClip",
+            "loadClipQueue",
+            "batchSyncClipQueue",
+            "CLIP_QUEUE_STORAGE_KEY"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/data/FirestoreRepository.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/SiteSightApp.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/FieldTechScreen.kt"
+          ],
+          "entrySymbols": [
+            "structureDeadZoneFieldNote",
+            "configureFirestorePersistence",
+            "observeRequests",
+            "FieldTechScreen"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightApp/HybridAILogicEngine.swift",
+            "apple/Sources/SiteSightApp/FirestoreDataStore.swift",
+            "apple/Sources/SiteSightApp/FirebaseBootstrap.swift",
+            "apple/Sources/SiteSightApp/FieldTechDeadZoneView.swift"
+          ],
+          "entrySymbols": [
+            "generateFieldReport",
+            "submitRequest",
+            "pendingWritesCount",
+            "FieldTechDeadZoneView"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "formal": [
+          "verification/formal/HybridDispatch.tla",
+          "verification/formal/HybridProofs.lean",
+          "verification/formal/prove_invariants.py"
+        ],
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ],
+        "fuzzer": [
+          "verification/ui-fuzzer/stateful-monkey.mjs"
+        ]
+      }
+    },
+    "pii_redaction_firewall": {
+      "title": "On-Device PII & Access-Code Redaction Firewall",
+      "description": "Scrubs gate codes, lockbox/alarm PINs, Wi-Fi secrets, emails, SSNs, and payment card numbers deterministically on-device before cloud escalation or Firestore persistence.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/hybrid.ts",
+            "web/src/RequestForm.tsx",
+            "web/src/HybridLabDrawer.tsx",
+            "web/src/MobileAppExperience.tsx"
+          ],
+          "entrySymbols": [
+            "scrubPiiLocallyRegex",
+            "scrubSensitiveDetails"
+          ],
+          "testFiles": [
+            "web/src/test/hybrid.test.ts",
+            "web/src/test/RequestForm.test.tsx"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/hybrid.ts",
+            "desktop/src/WorkstationApp.tsx"
+          ],
+          "entrySymbols": [
+            "scrubPiiLocallyRegex",
+            "scrubSensitiveDetails"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/SidePanelApp.tsx"
+          ],
+          "entrySymbols": [
+            "scrubClipLocally"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/model/SiteSightModels.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt"
+          ],
+          "entrySymbols": [
+            "scrubSensitiveInfo",
+            "scrubSensitiveNotes"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightCore/HybridParsersAndPrivacy.swift",
+            "apple/Sources/SiteSightApp/HybridAILogicEngine.swift"
+          ],
+          "entrySymbols": [
+            "PrivacyScrubber",
+            "scrubSensitiveHomeInfo"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "formal": [
+          "verification/formal/HybridDispatch.tla",
+          "verification/formal/HybridProofs.lean",
+          "verification/formal/prove_invariants.py"
+        ],
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ]
+      }
+    },
+    "smart_doc_escalation": {
+      "title": "Smart Service-Manual & Document Complexity Escalation",
+      "description": "Routes compact field tags (<= complex_prompt_char_threshold) to $0 on-device models, escalates long OEM manuals to Cloud Gemini when online, and chunks oversized manuals across local passes when offline.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/hybrid.ts",
+            "web/src/HybridLabDrawer.tsx"
+          ],
+          "entrySymbols": [
+            "selectEscalationMode",
+            "analyzeServiceDocument",
+            "parseDocumentAnalysisResult",
+            "splitDocumentIntoChunks",
+            "resolveDocumentInferenceMode"
+          ],
+          "testFiles": [
+            "web/src/test/hybrid.test.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/hybrid.ts",
+            "desktop/src/WorkstationApp.tsx"
+          ],
+          "entrySymbols": [
+            "selectDocumentRoute",
+            "splitDocumentIntoChunks",
+            "analyzeServiceDocument",
+            "parseDocumentAnalysis"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/firebaseExt.ts",
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/SidePanelApp.tsx"
+          ],
+          "entrySymbols": [
+            "getCloudModelFromRemoteConfig",
+            "DEFAULT_EXT_CLOUD_FAST_MODEL",
+            "DEFAULT_EXT_CLOUD_VISION_MODEL"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/model/SiteSightModels.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/HybridBenchmarkScreen.kt"
+          ],
+          "entrySymbols": [
+            "selectEscalationRoute",
+            "analyzeServiceManualOrNote",
+            "chunkDocumentForOnDevice",
+            "parseManualAnalysis"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightCore/HybridParsersAndPrivacy.swift",
+            "apple/Sources/SiteSightApp/HybridAILogicEngine.swift",
+            "apple/Sources/SiteSightApp/HybridLabView.swift"
+          ],
+          "entrySymbols": [
+            "selectDocumentEscalation",
+            "chunkServiceDocument",
+            "analyzeServiceDocument",
+            "parseDocumentAnalysisJSON"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "formal": [
+          "verification/formal/HybridDispatch.tla",
+          "verification/formal/HybridProofs.lean",
+          "verification/formal/prove_invariants.py"
+        ],
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ]
+      }
+    },
+    "streaming_safety_copilot": {
+      "title": "Token-Streaming Lockout/Tagout & Safety Copilot",
+      "description": "Streams incremental emergency gas/water/electrical shutoff and repair verification procedures with live InferenceSource and TTFT/chunk telemetry.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/hybrid.ts",
+            "web/src/HybridLabDrawer.tsx"
+          ],
+          "entrySymbols": [
+            "streamSafetyProcedure"
+          ],
+          "testFiles": [
+            "web/src/test/hybrid.test.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/hybrid.ts",
+            "desktop/src/WorkstationApp.tsx"
+          ],
+          "entrySymbols": [
+            "streamRepairProcedure"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/SidePanelApp.tsx"
+          ],
+          "entrySymbols": [
+            "draftQuickCustomerReply",
+            "extractLeadFromClip"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/SiteSightViewModel.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/HybridBenchmarkScreen.kt"
+          ],
+          "entrySymbols": [
+            "streamSafetyProcedure",
+            "runStreamingSafetyGuide",
+            "StreamingSafetyChunk"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightApp/HybridAILogicEngine.swift",
+            "apple/Sources/SiteSightApp/HybridLabView.swift",
+            "apple/Sources/SiteSightApp/FieldTechDeadZoneView.swift"
+          ],
+          "entrySymbols": [
+            "streamRepairProcedure",
+            "StreamingProcedureResult"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "fuzzer": [
+          "verification/ui-fuzzer/stateful-monkey.mjs"
+        ]
+      }
+    },
+    "multimodal_vision_diagnosis": {
+      "title": "Gemini Multimodal Equipment Photo Diagnosis",
+      "description": "Analyzes customer and technician equipment photos via Cloud Gemini Vision with Firebase Cloud Storage 8 MB image rules and mandatory contractor review flags.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/hybrid.ts",
+            "web/src/firestoreStore.ts",
+            "web/src/CustomerPhoto.tsx",
+            "web/src/PhotoInput.tsx"
+          ],
+          "entrySymbols": [
+            "analyzeEquipmentPhoto",
+            "analyzePhotoWithFirebaseAI",
+            "CustomerPhoto"
+          ],
+          "testFiles": [
+            "web/src/test/Dashboard.test.tsx",
+            "web/src/test/RequestForm.test.tsx"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/hybrid.ts",
+            "desktop/src/geminiLiveVoice.ts",
+            "desktop/src/WorkstationApp.tsx"
+          ],
+          "entrySymbols": [
+            "analyzeEquipmentPhoto",
+            "sendPhotoToCall"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/firebaseExt.ts",
+            "chrome-extension/src/hybridClipper.ts"
+          ],
+          "entrySymbols": [
+            "DEFAULT_EXT_CLOUD_VISION_MODEL",
+            "pushLeadToFirestore"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/model/SiteSightModels.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/FieldTechScreen.kt"
+          ],
+          "entrySymbols": [
+            "diagnoseEquipmentBitmap",
+            "parseVisionDiagnosis",
+            "VisionDiagnosis"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightApp/HybridAILogicEngine.swift",
+            "apple/Sources/SiteSightCore/HybridParsersAndPrivacy.swift",
+            "apple/Sources/SiteSightApp/CustomerTriageView.swift"
+          ],
+          "entrySymbols": [
+            "diagnoseEquipmentPhoto",
+            "parseVisionJSON",
+            "VisionAssessment"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ]
+      }
+    },
+    "gemini_live_voice": {
+      "title": "SiteSight Live \u2014 Google Gemini Live Bidirectional Voice & Offline Fallback",
+      "description": "Real-time bidirectional Google Gemini Live audio (Aoede) with Cloud Firestore tool calling, mid-call photo context, and automatic offline on-device speech + Nano/Apple Intelligence fallback.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/geminiLiveVoice.ts",
+            "web/src/VoiceAgentDock.tsx",
+            "web/src/geminiVoiceReader.ts",
+            "web/src/MobileTechHelp.tsx"
+          ],
+          "entrySymbols": [
+            "SiteSightLiveVoiceController",
+            "siteSightVoiceTools",
+            "executeVoiceToolCall",
+            "VoiceAgentDock",
+            "executeAllLiveToolCalls",
+            "tapLiveServerContent",
+            "readAloudWithGeminiVoice",
+            "buildCoachInstruction",
+            "useLiveCoach",
+            "TechHelpPanel"
+          ],
+          "testFiles": [
+            "web/src/test/geminiLiveVoice.test.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/geminiLiveVoice.ts",
+            "desktop/src/WorkstationApp.tsx"
+          ],
+          "entrySymbols": [
+            "SiteSightLiveVoiceController",
+            "siteSightVoiceTools",
+            "executeVoiceToolCall",
+            "executeAllLiveToolCalls",
+            "tapLiveServerContent"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/firebaseExt.ts"
+          ],
+          "entrySymbols": [
+            "pushLeadToFirestore",
+            "pushPartToFirestore",
+            "extDb"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/voice/GeminiLiveVoiceManager.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/LiveVoiceBottomSheet.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/voice/LiveVoiceTools.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/voice/LiveCoachSession.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/LiveCoachScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/voice/GeminiVoiceReader.kt"
+          ],
+          "entrySymbols": [
+            "GeminiLiveVoiceManager",
+            "startConversation",
+            "startOfflineOnDeviceFallback",
+            "LiveVoiceBottomSheet",
+            "LiveVoiceTools",
+            "LiveVoiceToolExecutor",
+            "LiveCoachSession",
+            "LiveCoachDialog",
+            "GeminiVoiceReader"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightApp/GeminiLiveAudioController.swift",
+            "apple/Sources/SiteSightApp/LiveVoiceSheetView.swift",
+            "apple/Sources/SiteSightApp/LiveCoachView.swift",
+            "apple/Sources/SiteSightApp/GeminiVoiceReader.swift"
+          ],
+          "entrySymbols": [
+            "GeminiLiveAudioController",
+            "startSession",
+            "sendTextPrompt",
+            "LiveVoiceSheetView",
+            "LiveCoachView",
+            "GeminiVoiceReader",
+            "CameraFrameSource"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "formal": [
+          "verification/formal/HybridDispatch.tla",
+          "verification/formal/prove_invariants.py"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ],
+        "fuzzer": [
+          "verification/ui-fuzzer/stateful-monkey.mjs"
+        ]
+      }
+    },
+    "quotes_inventory_google_pay": {
+      "title": "Good/Better/Best Quotes, Truck Inventory & Google Pay TEST Checkout",
+      "description": "Assembles contractor quotes against live Cloud Firestore truck stock, drafts supplier purchase orders for missing SKUs, presents monotonic Good/Better/Best tiers, and authorizes Google Pay (TEST).",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/PaymentPage.tsx",
+            "web/src/firestoreStore.ts",
+            "web/src/hybrid.ts",
+            "web/src/Dashboard.tsx"
+          ],
+          "entrySymbols": [
+            "PaymentPage",
+            "buildQuoteTierOptions",
+            "confirmGooglePayQuoteInFirestore",
+            "assembleHybridQuote",
+            "generateQuoteFromRequestInFirestore"
+          ],
+          "testFiles": [
+            "web/src/test/PaymentPage.test.tsx",
+            "web/src/test/Dashboard.test.tsx"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "desktop": {
+          "sourceFiles": [
+            "desktop/src/WorkstationApp.tsx",
+            "desktop/src/firestoreWorkstation.ts",
+            "desktop/src/hybrid.ts"
+          ],
+          "entrySymbols": [
+            "buildGoodBetterBestTiers",
+            "formatPrintableWorkOrderHtml",
+            "generateWorkstationQuoteInFirestore",
+            "assembleHybridQuote"
+          ],
+          "testFiles": [
+            "desktop/src/test/desktopHybrid.test.ts"
+          ],
+          "targetHookModule": "desktop/src/hooks/useWorkstationEffects.ts"
+        },
+        "chrome-extension": {
+          "sourceFiles": [
+            "chrome-extension/src/hybridClipper.ts",
+            "chrome-extension/src/SidePanelApp.tsx"
+          ],
+          "entrySymbols": [
+            "extractSupplierPartFromClip",
+            "parseSupplierPartJson",
+            "pushPartToFirestore"
+          ],
+          "testFiles": [
+            "chrome-extension/src/test/hybridClipper.test.ts"
+          ],
+          "targetHookModule": "chrome-extension/src/hooks/useExtensionClipSync.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/ui/QuotesStockScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/data/FirestoreRepository.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/SiteSightViewModel.kt"
+          ],
+          "entrySymbols": [
+            "QuotesStockScreen",
+            "createDraftQuoteFromDiagnosis",
+            "approveQuote",
+            "adjustInventory"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/HybridParserTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightApp/QuotesAndInventoryView.swift",
+            "apple/Sources/SiteSightApp/FirestoreDataStore.swift",
+            "apple/Sources/SiteSightCore/Models.swift"
+          ],
+          "entrySymbols": [
+            "QuotesAndInventoryView",
+            "createQuoteFromVision",
+            "approveQuote",
+            "adjustInventory",
+            "QuoteTier"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/HybridCoreTests.swift",
+            "apple/Tests/SiteSightCoreTests/SiteSightiOSSuiteTests.swift",
+            "apple/scripts/verify-core.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "formal": [
+          "verification/formal/HybridDispatch.tla",
+          "verification/formal/HybridProofs.lean",
+          "verification/formal/prove_invariants.py"
+        ],
+        "property": [
+          "verification/property/hybrid.property.test.ts"
+        ],
+        "firebase": [
+          "firebase-tests/validate-firebase.mjs"
+        ],
+        "fuzzer": [
+          "verification/ui-fuzzer/stateful-monkey.mjs"
+        ]
+      }
+    },
+    "contractor_calendar": {
+      "title": "Contractor In-App Booking Calendar",
+      "description": "Every in-app booking, accepted live call, and voice booking is written to Cloud Firestore /bookings with the contractor_id and a scheduled 2-hour window, and lands on that contractor's in-app month calendar with per-day client counts and a day agenda. No external calendar linking. Contractors tap any visit to change its date, time, length or details, add personal events, and link Google Calendar (web: Google Identity Services token + Calendar API; Android: the phone's calendar provider) so Google events show in the app and every visit is copied to Google.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/contractorCalendar.ts",
+            "web/src/ContractorCalendarView.tsx",
+            "web/src/firestoreStore.ts",
+            "web/src/MobileAppExperience.tsx",
+            "web/src/MobileCalendarPanel.tsx",
+            "web/src/googleCalendar.ts"
+          ],
+          "entrySymbols": [
+            "groupBookingsByLocalDay",
+            "listBookableSlots",
+            "buildMonthGrid",
+            "ContractorCalendarView",
+            "subscribeContractorCalendarInFirestore",
+            "upsertLiveCallBookingInFirestore",
+            "bookContractorInAppInFirestore",
+            "ContractorCalendarPanel",
+            "updateBookingDetailsInFirestore",
+            "createPersonalEventInFirestore",
+            "upsertBookingEvent",
+            "listGoogleEvents",
+            "googleEventIdForBooking"
+          ],
+          "testFiles": [
+            "web/src/test/contractorCalendar.test.ts",
+            "web/src/test/calendarTokens.test.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/model/ContractorCalendar.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/ContractorCalendarScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/data/FirestoreRepository.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/SiteSightViewModel.kt"
+          ],
+          "entrySymbols": [
+            "ContractorCalendar",
+            "groupByLocalDay",
+            "bookableSlots",
+            "ContractorCalendarScreen",
+            "BookVisitDialog",
+            "observeBookings",
+            "upsertBooking",
+            "bookVisit"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/ContractorCalendarTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightCore/ContractorCalendar.swift",
+            "apple/Sources/SiteSightCore/Models.swift",
+            "apple/Sources/SiteSightApp/ContractorCalendarViews.swift",
+            "apple/Sources/SiteSightApp/FirestoreDataStore.swift"
+          ],
+          "entrySymbols": [
+            "ContractorCalendar",
+            "groupedByDay",
+            "bookableDays",
+            "monthGrid",
+            "ContractorBookingRecord",
+            "ContractorCalendarView",
+            "BookVisitSheetView",
+            "observeBookings",
+            "bookVisit"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/ContractorCalendarTests.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "property": [
+          "verification/property/contractorCalendar.property.test.ts"
+        ],
+        "e2e": [
+          "web/e2e/contractor-calendar.spec.ts",
+          "web/e2e/client-flow.spec.ts"
+        ]
+      }
+    },
+    "google_auth_dev_pins": {
+      "title": "Google Sign-In and Developer PIN Logins",
+      "description": "Customers sign in with Google only. Contractors continue with Google and onboard into their own contractors/pro_<uid12> profile; the nine seeded crews sign in with a username and PIN 0000 mapped to their Firebase Auth accounts. tools/dev-accounts.json is the single source of truth for every platform. New Google contractors go through a two-step sign-up (about you, then rates and services), and every contractor can edit rates, a services price list, bio and specialties from My profile.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/devAccounts.ts",
+            "web/src/firebase.ts",
+            "web/src/firestoreStore.ts",
+            "web/src/MobileAppExperience.tsx",
+            "web/src/MobileContractorProfileForms.tsx"
+          ],
+          "entrySymbols": [
+            "resolveDevContractorLogin",
+            "customerSignInMethods",
+            "signInDevContractor",
+            "signInWithGoogle",
+            "completeGoogleRedirect",
+            "buildNewContractorProfile",
+            "createContractorProfileInFirestore",
+            "findOwnContractorProfileInFirestore",
+            "ContractorSignupForm",
+            "RatesEditorSheet",
+            "saveContractorProfileInFirestore",
+            "subscribeAreaContractorsInFirestore",
+            "signInDemoRole"
+          ],
+          "testFiles": [
+            "web/src/test/devAccounts.test.ts",
+            "web/src/test/contractorSignup.test.tsx",
+            "web/e2e/judge-hybrid.spec.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/model/DevAccounts.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/model/ContractorOnboarding.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/model/ContractorRates.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/ContractorSignUpScreens.kt"
+          ],
+          "entrySymbols": [
+            "DevAccounts",
+            "DevAccount",
+            "ContractorProfiles",
+            "ContractorOnboardingInput",
+            "RateItems",
+            "ContractorOnboardingScreen",
+            "RatesEditorSheet",
+            "ContractorProfiles"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/AuthAndOnboardingTest.kt",
+            "android/app/src/test/java/com/sitesight/hybrid/ContractorRatesTest.kt"
+          ]
+        },
+        "apple": {
+          "sourceFiles": [
+            "apple/Sources/SiteSightCore/DevAccounts.swift",
+            "apple/Sources/SiteSightApp/GoogleSignInCoordinator.swift"
+          ],
+          "entrySymbols": [
+            "DevAccounts",
+            "DevAccount",
+            "NewContractorProfile",
+            "isOwnProfileId"
+          ],
+          "testFiles": [
+            "apple/Tests/SiteSightCoreTests/DevAccountsTests.swift"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "e2e": [
+          "web/e2e/mobile-sf-directory.spec.ts",
+          "web/e2e/contractor-calendar.spec.ts"
+        ]
+      }
+    },
+    "ai_receptionist_client_flow": {
+      "title": "AI Receptionist, In-App Calls, Chat, Shared Visits, Send-Only Bills and Pro Profiles",
+      "description": "The AI receptionist answers every AI call for the contractor, then creates a requested booking at his next free slot, a new_request alert and a short chat summary. Customers and contractors chat and place WebRTC audio calls in-app without sharing phone numbers. Contractors reschedule shared visits, draft messages through their AI agent, send editable bills built from the sample inventory, get photo help in Tech Help, and show customers a full profile with work photos stored in Firestore pro_photos. The post-call chat carries a one-line hybrid AI summary, never the transcript. Spec: tools/client-flow-contract.json.",
+      "platforms": {
+        "web": {
+          "sourceFiles": [
+            "web/src/clientFlow.ts",
+            "web/src/directCall.ts",
+            "web/src/callAudio.ts",
+            "web/src/callControllers.ts",
+            "web/src/browserCapabilities.ts",
+            "web/src/firestoreStore.ts",
+            "web/src/MobileCustomerApp.tsx",
+            "web/src/MobileContractorApp.tsx",
+            "web/src/MobileCallScreens.tsx",
+            "web/src/MobileChatThread.tsx",
+            "web/src/MobileBillEditor.tsx",
+            "web/src/MobileTechHelp.tsx",
+            "web/src/MobileProProfile.tsx",
+            "web/src/hybrid.ts"
+          ],
+          "entrySymbols": [
+            "appendTranscript",
+            "buildCallerLocation",
+            "GOOGLE_STUN_SERVERS",
+            "playRingback",
+            "startIncomingRing",
+            "createRequestFromAiCallInFirestore",
+            "rescheduleBookingInFirestore",
+            "sendBillInFirestore",
+            "summarizeCallTranscript",
+            "fetchProPhotosFromFirestore",
+            "addProPhotoInFirestore",
+            "ProProfileScreen"
+          ],
+          "testFiles": [
+            "web/src/test/clientFlow.test.ts"
+          ],
+          "targetHookModule": "web/src/hooks/useSiteSightEffects.ts"
+        },
+        "android": {
+          "sourceFiles": [
+            "android/app/src/main/java/com/sitesight/hybrid/model/ClientFlow.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/data/ClientFlowStore.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/voice/DirectCall.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/voice/CallTones.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/alerts/SessionAlerts.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/location/CallerLocator.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/ClientFlowScreens.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/BillScreens.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/CallScreens.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/TechHelpScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ui/ProProfileScreen.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/data/ProPhotoCodec.kt",
+            "android/app/src/main/java/com/sitesight/hybrid/ai/HybridAiService.kt"
+          ],
+          "entrySymbols": [
+            "DirectCallController",
+            "SessionAlerts",
+            "TranscriptEntry",
+            "CallerLocation",
+            "ChatThreads",
+            "InboxItem",
+            "BillLineItem",
+            "ProPhotos",
+            "ProPhotoCodec",
+            "ProProfileScreen",
+            "summarizeCall"
+          ],
+          "testFiles": [
+            "android/app/src/test/java/com/sitesight/hybrid/ClientFlowTest.kt",
+            "android/app/src/test/java/com/sitesight/hybrid/ProProfileTest.kt"
+          ]
+        }
+      },
+      "verificationRefs": {
+        "e2e": [
+          "web/e2e/client-flow.spec.ts",
+          "web/e2e/two-phone-live-call.spec.ts"
+        ]
+      }
+    }
+  }
+}
