@@ -4,7 +4,7 @@
 **SiteSight Hybrid AI** — *An on-device-first AI front desk and field assistant for home-service contractors, on Web + Chrome Extension, Android (AICore), and iOS (Foundation Models + Firebase AI Logic).*
 
 **Demo video (≤ 3 min):** <!-- TODO: INSERT PUBLIC YOUTUBE DEMO URL -->
-**Try it:** https://sitesight-51fe4.web.app/app → **1-Click Judge Demo Sign-In** (customer or contractor; no personal Google account needed).
+**Try it:** https://sitesight-51fe4.web.app/app → customers: **1-Click Judge Demo Sign-In** (no personal Google account needed); contractors: developer login `leo` / PIN `0000` (see `DEV-LOGINS.md`).
 
 ---
 

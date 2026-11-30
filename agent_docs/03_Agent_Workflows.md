@@ -48,7 +48,7 @@ Web and Android only. `DirectCallController` (`callControllers.ts`) and `directC
 ## 7. Sign-in and onboarding
 - **Google:** if the email has a contractor binding, the user enters as that pro. A first-time contractor fills the sign-up form, which creates `contractors/pro_<id>` and `account_bindings`.
 - **Developer PIN** (`DEV-LOGINS.md`): signs in to `<handle>@sitesight.app` and binds to `crew_<handle>`.
-- **Judge demo** (web): Anonymous Auth, and only ever binds to built-in sample pros, never to a real signed-up contractor.
+- **Judge demo** (web, customer only): Anonymous Auth. Contractors sign in with Google or a developer PIN account.
 
 ## 8. Quotes and payment
 `quotes/{id}` → `/pay/:id` (`PaymentPage.tsx`): Good/Better/Best tiers and the Google Pay `TEST` sheet. If `pay.js` can't load, the page offers an explicitly labeled "Demo Offline Settlement". Paid quotes are immutable by rule.

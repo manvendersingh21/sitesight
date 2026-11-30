@@ -8,7 +8,7 @@ test.describe('Judge flows: /app on desktop, 1-click demo sign-in, and the Dead-
     await expect(page.getByRole('button', { name: /I need a contractor/i })).toBeVisible();
   });
 
-  test('1-click judge demo sign-in works for customers and contractors and says when it is local-only', async ({ page }) => {
+  test('1-click judge demo sign-in is customer-only and says when it is local-only', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -20,9 +20,9 @@ test.describe('Judge flows: /app on desktop, 1-click demo sign-in, and the Dead-
     await expect(page.getByTestId('judge-demo-local-only')).toContainText(/local-only/i);
 
     await page.goto('/contractor', { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('judge-demo-signin-contractor').click();
-    await expect(page.getByTestId('judge-demo-local-only')).toContainText(/local-only/i);
-    await expect(page.getByTestId('judge-demo-signin-contractor')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Contractor sign in' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Judge Demo/i })).toHaveCount(0);
+    await expect(page.getByRole('form', { name: 'Developer login' })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });
