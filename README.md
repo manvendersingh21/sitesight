@@ -6,6 +6,7 @@ AI runs **on the device first** (Gemini Nano in Chrome and Android AICore, Apple
 
 - **Live app:** https://sitesight-51fe4.web.app/app. **How to test:** [`TESTING.md`](TESTING.md).
 - **Android APK:** https://sitesight-51fe4.web.app/downloads/
+- **iPhone (unsigned `.ipa`, for developer install):** https://storage.googleapis.com/sitesight-51fe4-downloads/SiteSight-Hybrid-iOS.ipa
 - **Demo video:** <!-- TODO: INSERT PUBLIC YOUTUBE DEMO URL -->
 
 ## Platforms

@@ -51,20 +51,29 @@ GitHub Actions has failed within seconds on every run since 2026-11-26 because o
    gcloud storage cp android/app/build/outputs/apk/debug/app-debug.apk gs://sitesight-51fe4-downloads/SiteSight-Hybrid.apk --content-type=application/vnd.android.package-archive --cache-control="no-cache, max-age=0"
    ```
 3. **Firestore rules:** `npx firebase-tools deploy --only firestore:rules --project sitesight-51fe4`. Only do this after **Anonymous** sign-in is enabled (Firebase console → Authentication → Sign-in method); otherwise judge-demo writes fail.
-4. **iPhone:** install from Xcode or `devicectl` (above). The CI-built IPA in the bucket is unsigned and old.
+4. **iPhone download (unsigned `.ipa` for developer install):**
+   ```sh
+   cd apple && xcodebuild -project SiteSight.xcodeproj -scheme SiteSight-iOS -configuration Release -destination 'generic/platform=iOS' \
+     -derivedDataPath /tmp/ddrel CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+   mkdir -p /tmp/ipa/Payload && cp -R /tmp/ddrel/Build/Products/Release-iphoneos/SiteSight-iOS.app /tmp/ipa/Payload/ && (cd /tmp/ipa && zip -qry SiteSight-Hybrid-iOS.ipa Payload)
+   gcloud storage cp /tmp/ipa/SiteSight-Hybrid-iOS.ipa gs://sitesight-51fe4-downloads/SiteSight-Hybrid-iOS.ipa --content-type=application/octet-stream --cache-control="no-cache, max-age=0"
+   ```
+   The Apple account is a free personal team, so there is no TestFlight or signed public build.
 
 ## 4. Status (2026-11-30)
 - `main` holds everything. The repo is public: https://github.com/manvendersingh21/sitesight
 - **Live:**
   - website with the Christmas theme, Santa, Live coach and Listen
-  - Android APK in the downloads bucket
-  - iPhone build on the owner's device
+  - Android APK and unsigned iPhone `.ipa` in the downloads bucket (https://sitesight-51fe4.web.app/downloads/)
+  - Tech Help on web, Android and iPhone: on-device first with real `ON_DEVICE` / `IN_CLOUD` labels
+  - 1-click judge demo: customer on web/Android/iPhone, contractor (`leo`) on Android/iPhone
 - **Last local verification:** `verify-all` 8/8, web 91 unit tests, Playwright 9 specs, Android `assembleDebug testDebugUnitTest` passing, iPhone Xcode build passing.
 
 ## 5. Known gaps (honest list)
 - **iPhone:**
   - No direct person-to-person calls (no WebRTC); *Call <name>* reaches the AI receptionist.
   - In chat: no AI-draft mode, no call or bill buttons, no dictation.
+  - Bills are linked to the customer chat only (Android can also link a bill to a call or visit).
 - **Hybrid AI Lab** is not reachable on any platform; contractor Tech Help is the hybrid-AI showcase.
 - **Not yet tried live:**
   - Gemini TTS (`gemini-2.5-flash-preview-tts`) has a device-voice fallback.
