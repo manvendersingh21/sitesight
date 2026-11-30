@@ -199,6 +199,7 @@ data class SiteSightUiState(
     val techQuestion: String = "",
     val techContext: String? = null,
     val techAnswer: String? = null,
+    val techAnswerLabel: String? = null,
     val isTechBusy: Boolean = false,
     val profilePro: CrewMember? = null,
     val proPhotos: List<ProPhoto> = emptyList(),
@@ -2142,14 +2143,20 @@ class SiteSightViewModel(application: Application) : AndroidViewModel(applicatio
             return
         }
         val trade = state.activePro?.primaryTrade ?: ServiceTrade.HVAC
-        _uiState.update { it.copy(isTechBusy = true, techAnswer = null, errorMessage = null) }
+        _uiState.update { it.copy(isTechBusy = true, techAnswer = null, techAnswerLabel = null, errorMessage = null) }
         viewModelScope.launch {
-            val attempt = runCatching { aiService.techHelp(state.techPhotos, state.techQuestion, state.techContext, trade, usageContractorId()) }
+            val online = !state.simulateDeadZone && com.sitesight.hybrid.voice.isNetworkOnline(app())
+            val attempt = runCatching { aiService.techHelp(state.techPhotos, state.techQuestion, state.techContext, trade, online, usageContractorId()) }
             attempt.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            val answer = attempt.getOrNull()
             _uiState.update {
                 it.copy(
                     isTechBusy = false,
-                    techAnswer = attempt.getOrNull(),
+                    techAnswer = answer?.text,
+                    techAnswerLabel = answer?.let { a ->
+                        if (a.source == HybridResultMeta.SOURCE_ON_DEVICE) "ON_DEVICE · Gemini Nano on this phone · ${a.latencyMs} ms"
+                        else "IN_CLOUD · Gemini via Firebase AI Logic · ${a.latencyMs} ms"
+                    },
                     errorMessage = attempt.exceptionOrNull()?.let { err -> aiFailureText(err) },
                 )
             }

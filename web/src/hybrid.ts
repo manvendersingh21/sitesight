@@ -2220,48 +2220,101 @@ export async function parseSpokenBillItems(text: string, trade: ServiceType): Pr
   return items;
 }
 
+export type TechHelpAnswer = { text: string; source: 'on_device' | 'in_cloud'; latencyMs: number };
+
+const TECH_HELP_TIMEOUT_MS = 45_000;
+
+function withTechHelpTimeout<T>(work: Promise<T>, where: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`Tech Help timed out after ${TECH_HELP_TIMEOUT_MS / 1000}s waiting for ${where}. Try again.`)),
+      TECH_HELP_TIMEOUT_MS,
+    );
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (cause: unknown) => {
+        clearTimeout(timer);
+        reject(cause instanceof Error ? cause : new Error(String(cause)));
+      },
+    );
+  });
+}
+
+export function selectTechHelpMode(hasPhotos: boolean, online: boolean): InferenceMode {
+  if (hasPhotos) return InferenceMode.ONLY_IN_CLOUD;
+  return online ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE;
+}
+
 export async function getTechHelp(input: {
   photos: Array<{ mimeType: string; base64: string }>;
   question: string;
   trade: ServiceType;
   jobContext?: string;
-}): Promise<string> {
+}): Promise<TechHelpAnswer> {
   if (!firebaseApp) {
     throw new Error('Tech Help needs Firebase AI Logic, which is not set up in this build.');
   }
   ensureAppCheck();
   const settings = getHybridRemoteSettings();
   const start = performance.now();
-  const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
-  const model = getGenerativeModel(ai, {
-    mode: InferenceMode.ONLY_IN_CLOUD,
-    inCloudParams: { model: settings.cloudVisionModel },
-  });
-  const imageParts: Part[] = input.photos.slice(0, 4).map((photo) => ({
-    type: 'inlineData',
-    inlineData: { mimeType: photo.mimeType, data: photo.base64 },
-  }));
+  const hasPhotos = input.photos.length > 0;
+  const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+  if (hasPhotos && !online) {
+    throw new Error('Photo questions need a connection. Remove the photos to ask Gemini Nano on this device.');
+  }
+  const mode = selectTechHelpMode(hasPhotos, online);
+  const tradeName = input.trade === 'hvac' ? 'HVAC' : input.trade;
   const prompt = [
-    `You help a licensed ${input.trade === 'hvac' ? 'HVAC' : input.trade} contractor who is stuck on a job.`,
-    'Look at the photos and answer the question with short numbered steps (at most 8).',
+    `You help a licensed ${tradeName} contractor who is stuck on a job.`,
+    hasPhotos
+      ? 'Look at the photos and answer the question with short numbered steps (at most 8).'
+      : 'Answer the question with short numbered steps (at most 8).',
     'Start with any safety step (power, gas, water shutoff). Say when something needs a permit or a specialist.',
-    input.jobContext ? `Job: ${input.jobContext.slice(0, 600)}` : '',
-    `Question: ${input.question.trim().slice(0, 800) || 'What is wrong here and how do I fix it?'}`,
+    input.jobContext ? `Job: ${scrubPiiLocallyRegex(input.jobContext.slice(0, 600)).scrubbed}` : '',
+    `Question: ${scrubPiiLocallyRegex(input.question.trim().slice(0, 800)).scrubbed || 'What is wrong here and how do I fix it?'}`,
   ]
     .filter(Boolean)
     .join('\n');
-  const result = await model.generateContent([prompt, ...imageParts]);
+
+  let model: ReturnType<typeof getGenerativeModel>;
+  let parts: Array<string | Part> = [prompt];
+  let modelName = settings.cloudFastModel;
+  if (hasPhotos) {
+    const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
+    model = getGenerativeModel(ai, { mode, inCloudParams: { model: settings.cloudVisionModel } });
+    modelName = settings.cloudVisionModel;
+    parts = [
+      prompt,
+      ...input.photos.slice(0, 4).map(
+        (photo): Part => ({ type: 'inlineData', inlineData: { mimeType: photo.mimeType, data: photo.base64 } }),
+      ),
+    ];
+  } else {
+    model = buildTextHybridModel(mode, settings.cloudFastModel);
+    await withTechHelpTimeout(ensureReadyForOnDevice(model, mode), 'Gemini Nano to load');
+  }
+
+  const result = await withTechHelpTimeout(
+    model.generateContent(parts),
+    mode === InferenceMode.ONLY_ON_DEVICE ? 'Gemini Nano' : hasPhotos ? 'Cloud Gemini' : 'Gemini',
+  );
+  const source: 'on_device' | 'in_cloud' =
+    result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on_device' : 'in_cloud';
+  const latencyMs = Math.max(1, Math.round(performance.now() - start));
   emitTelemetry({
-    task: 'tech_help_multimodal',
+    task: hasPhotos ? 'tech_help_multimodal' : 'tech_help_text',
     ...tokenUsage(result.response, prompt),
-    mode: InferenceMode.ONLY_IN_CLOUD,
-    source: 'in_cloud',
-    latency_ms: Math.max(1, Math.round(performance.now() - start)),
-    model: settings.cloudVisionModel,
+    mode,
+    source,
+    latency_ms: latencyMs,
+    model: source === 'on_device' ? 'gemini-nano' : modelName,
   });
   const text = result.response.text().trim();
   if (!text) throw new Error('No answer came back. Try another photo or question.');
-  return text;
+  return { text, source, latencyMs };
 }
 
 export function readFileAsBase64(file: Blob): Promise<{ mimeType: string; base64: string }> {

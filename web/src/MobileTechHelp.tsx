@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Camera, Mic, MicOff, Sparkles, Square, Video, VideoOff, Volume2, X } from 'lucide-react';
 import { canDictate, dictateOnce } from './browserCapabilities';
-import { getTechHelp, readFileAsBase64, type ServiceType } from './hybrid';
+import { getTechHelp, readFileAsBase64, type ServiceType, type TechHelpAnswer } from './hybrid';
 import { readAloudWithGeminiVoice, stopVoiceReadout } from './geminiVoiceReader';
 import { useLiveCoach, usePhotoPreviewUrls } from './hooks/useSiteSightEffects';
 
@@ -18,6 +18,7 @@ export function TechHelpPanel({
   const [files, setFiles] = useState<File[]>([]);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
+  const [answerMeta, setAnswerMeta] = useState<Omit<TechHelpAnswer, 'text'> | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const previews = usePhotoPreviewUrls(files);
@@ -48,9 +49,12 @@ export function TechHelpPanel({
     setBusy(true);
     setError('');
     setAnswer('');
+    setAnswerMeta(null);
     try {
       const photos = await Promise.all(files.slice(0, 4).map((file) => readFileAsBase64(file)));
-      setAnswer(await getTechHelp({ photos, question, trade, jobContext }));
+      const result = await getTechHelp({ photos, question, trade, jobContext });
+      setAnswer(result.text);
+      setAnswerMeta({ source: result.source, latencyMs: result.latencyMs });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Tech Help is not available right now.');
     } finally {
@@ -143,7 +147,7 @@ export function TechHelpPanel({
         disabled={busy || (!question.trim() && files.length === 0)}
         onClick={() => void ask()}
       >
-        {busy ? 'Thinking…' : 'Get help'}
+        {busy ? (files.length ? 'Thinking… (Cloud Gemini)' : 'Thinking… (Gemini Nano first)') : 'Get help'}
       </button>
 
       {error && (
@@ -153,6 +157,13 @@ export function TechHelpPanel({
       )}
       {answer && (
         <article className="ss-answer" aria-label="Tech Help answer">
+          {answerMeta && (
+            <p className="small" data-testid="tech-help-source">
+              {answerMeta.source === 'on_device'
+                ? `ON_DEVICE · Gemini Nano on this device · ${answerMeta.latencyMs} ms`
+                : `IN_CLOUD · Gemini via Firebase AI Logic · ${answerMeta.latencyMs} ms`}
+            </p>
+          )}
           <div className="ss-listen-row">
             <button type="button" className="ss-btn ghost small" onClick={toggleListen}>
               {speaking ? <Square size={14} /> : <Volume2 size={14} />} {speaking ? 'Stop' : 'Listen'}
